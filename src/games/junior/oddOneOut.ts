@@ -11,7 +11,7 @@ const TOTAL_ROUNDS = 10;
 export const oddOneOutGame: GameModule = {
   id: 'oddOneOut',
   title: '找出不一樣',
-  subtitle: '觀察所有圖形的顏色、形狀或邊框，找出唯一不同類的那一個',
+  subtitle: '觀察所有圖形的顏色、形狀或大小，找出唯一不同類的那一個',
   ageTier: 'junior',
   ageLabel: '低年級 6–8 歲',
   evidenceBadge: '具體運思分類歸納（Odd One Out）',

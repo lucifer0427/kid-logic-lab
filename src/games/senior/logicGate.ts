@@ -220,7 +220,7 @@ export const logicGateGame: GameModule = {
     }
 
     if (config.showTutorial) {
-      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">AND：兩邊都 1 才輸出 1｜OR：任一邊 1 就輸出 1｜NOT：反轉 0/1</div>`;
+      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">AND：兩邊都 1 才輸出 1｜OR：任一邊 1 就輸出 1｜XOR：兩邊不同才輸出 1｜NOT：反轉 0/1</div>`;
       const overlay = createTutorialOverlay('切換開關 A、B、C，讓最後燈泡等於目標值', svg, () => {
         audioGateway.unlock();
         nextRound();

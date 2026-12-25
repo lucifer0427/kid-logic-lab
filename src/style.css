@@ -156,6 +156,13 @@ body {
   gap: 12px;
 }
 
+.game-card h3 {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
 .game-card-top {
   display: flex;
   justify-content: space-between;
@@ -733,6 +740,22 @@ body {
   min-height: 40px;
   padding: 6px 12px;
   font-size: 0.85rem;
+}
+
+.skin-btn.is-active,
+.skin-btn.btn-primary,
+.skin-btn[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.skin-btn.is-active:hover,
+.skin-btn.btn-primary:hover,
+.skin-btn[aria-pressed='true']:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: #FFFFFF;
 }
 
 .daily-banner {

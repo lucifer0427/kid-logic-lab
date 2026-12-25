@@ -2,7 +2,15 @@
  * Okabe-Ito colorblind-safe palette (Wong, 2011)
  * Paired with redundant geometric shapes so colorblind learners can 100% distinguish stimuli.
  */
-export type ShapeKind = 'circle' | 'square' | 'triangle' | 'diamond' | 'star' | 'hexagon';
+export type ShapeKind =
+  | 'circle'
+  | 'square'
+  | 'triangle'
+  | 'diamond'
+  | 'star'
+  | 'hexagon'
+  | 'pentagon'
+  | 'cross';
 
 export interface OkabeItoToken {
   id: string;
@@ -91,6 +99,35 @@ export function drawTokenOnCanvas(
       ctx.closePath();
       break;
     }
+    case 'pentagon': {
+      for (let i = 0; i < 5; i++) {
+        const angle = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        const x = cx + Math.cos(angle) * radius * 1.08;
+        const y = cy + Math.sin(angle) * radius * 1.08;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      break;
+    }
+    case 'cross': {
+      const a = radius * 0.36;
+      const b = radius * 1.0;
+      ctx.moveTo(cx - a, cy - b);
+      ctx.lineTo(cx + a, cy - b);
+      ctx.lineTo(cx + a, cy - a);
+      ctx.lineTo(cx + b, cy - a);
+      ctx.lineTo(cx + b, cy + a);
+      ctx.lineTo(cx + a, cy + a);
+      ctx.lineTo(cx + a, cy + b);
+      ctx.lineTo(cx - a, cy + b);
+      ctx.lineTo(cx - a, cy + a);
+      ctx.lineTo(cx - b, cy + a);
+      ctx.lineTo(cx - b, cy - a);
+      ctx.lineTo(cx - a, cy - a);
+      ctx.closePath();
+      break;
+    }
   }
 
   ctx.fill();
@@ -145,14 +182,54 @@ export function renderTokenSvg(token: OkabeItoToken, size = 36): string {
       shapeEl = `<polygon points="${pts}" fill="${token.hex}" stroke="#0F172A" stroke-width="2"/>`;
       break;
     }
+    case 'pentagon': {
+      const pts = Array.from({ length: 5 }, (_, i) => {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        return `${(c + Math.cos(a) * r * 1.08).toFixed(1)},${(c + Math.sin(a) * r * 1.08).toFixed(1)}`;
+      }).join(' ');
+      shapeEl = `<polygon points="${pts}" fill="${token.hex}" stroke="#0F172A" stroke-width="2"/>`;
+      break;
+    }
+    case 'cross': {
+      const a = r * 0.36;
+      const b = r * 1.0;
+      const pts = [
+        [c - a, c - b],
+        [c + a, c - b],
+        [c + a, c - a],
+        [c + b, c - a],
+        [c + b, c + a],
+        [c + a, c + a],
+        [c + a, c + b],
+        [c - a, c + b],
+        [c - a, c + a],
+        [c - b, c + a],
+        [c - b, c - a],
+        [c - a, c - a],
+      ]
+        .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
+        .join(' ');
+      shapeEl = `<polygon points="${pts}" fill="${token.hex}" stroke="#0F172A" stroke-width="2"/>`;
+      break;
+    }
   }
 
   return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">${shapeEl}</svg>`;
 }
 
+const EXTRA_THEMED_TOKENS: readonly OkabeItoToken[] = [
+  { id: 'yellow', nameZh: '檸檬五邊', hex: OKABE_ITO_YELLOW, shape: 'pentagon' },
+  { id: 'slate', nameZh: '岩灰十字', hex: '#64748B', shape: 'cross' },
+];
+
+const ALL_THEMED_TOKENS: readonly OkabeItoToken[] = [
+  ...OKABE_ITO_PALETTE,
+  ...EXTRA_THEMED_TOKENS,
+];
+
 const THEME_EMOJIS: Record<'space' | 'forest', string[]> = {
-  space: ['☀️', '🛸', '🪐', '💎', '⭐', '☄️'],
-  forest: ['🐞', '🐢', '🌲', '🦋', '🌸', '🍄'],
+  space: ['☀️', '🛸', '🪐', '💎', '⭐', '☄️', '🌙', '🚀'],
+  forest: ['🐞', '🐢', '🌲', '🦋', '🌸', '🍄', '🍂', '🐝'],
 };
 
 export function renderThemedTokenSvg(
@@ -160,11 +237,12 @@ export function renderThemedTokenSvg(
   skin: 'geometry' | 'space' | 'forest' = 'geometry',
   size = 36,
 ): string {
-  const token = OKABE_ITO_PALETTE[tokenIndex % OKABE_ITO_PALETTE.length];
+  const token = ALL_THEMED_TOKENS[tokenIndex % ALL_THEMED_TOKENS.length];
   if (skin === 'geometry') {
     return renderTokenSvg(token, size);
   }
-  const emoji = THEME_EMOJIS[skin][tokenIndex % 6];
+  const emojiList = THEME_EMOJIS[skin];
+  const emoji = emojiList[tokenIndex % emojiList.length];
   const baseSvg = renderTokenSvg(token, size);
   return `<span class="themed-token" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;">
     ${baseSvg}

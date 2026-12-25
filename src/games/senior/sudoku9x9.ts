@@ -128,7 +128,8 @@ export const sudoku9x9Game: GameModule = {
         <div class="numpad-row">${numButtons}</div>
         <div class="mode-row">
           <button type="button" class="btn ${noteMode ? 'btn-primary' : 'btn-outline'}" id="toggle-note-9">
-            ${noteMode ? '✎ 筆記模式：開啟' : '✎ 筆記模式：關閉'}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;flex-shrink:0;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+            ${noteMode ? '筆記模式：開啟' : '筆記模式：關閉'}
           </button>
           <button type="button" class="btn btn-outline" id="smart-hint-9">💡 給我一條線索</button>
           <button type="button" class="btn btn-outline" id="clear-cell-9">清除此格</button>

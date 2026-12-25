@@ -51,10 +51,10 @@ interface LaserLevel {
   mirrorCells: number[]; // rotatable mirror cell indices
 }
 
-const LASER_LEVELS: readonly LaserLevel[] = [
-  { size: 4, start: [0, 0, 1], goal: [3, 3], mirrorCells: [3, 6, 14] }, // (0,0)->E to (0,3) '\'->S to (3,3)
-  { size: 4, start: [3, 0, 0], goal: [0, 3], mirrorCells: [0, 5, 10] }, // (3,0)->N to (0,0) '/'->E to (0,3)
-  { size: 4, start: [0, 0, 2], goal: [0, 3], mirrorCells: [8, 11, 2] }, // (0,0)->S to (2,0) '\'->E to (2,3) '/'->N to (0,3)
+export const LASER_LEVELS: readonly LaserLevel[] = [
+  { size: 4, start: [0, 0, 1], goal: [0, 3], mirrorCells: [2, 10, 11] }, // (0,0)->E to (0,2) '\'->S to (2,2) '\'->E to (2,3) '/'->N to (0,3)
+  { size: 4, start: [3, 0, 0], goal: [3, 1], mirrorCells: [4, 6, 14] }, // (3,0)->N to (1,0) '/'->E to (1,2) '\'->S to (3,2) '/'->W to (3,1)
+  { size: 4, start: [0, 0, 2], goal: [0, 3], mirrorCells: [12, 14, 2] }, // (0,0)->S to (3,0) '\'->E to (3,2) '/'->N to (0,2) '/'->E to (0,3)
 ];
 
 export const mirrorMazeGame: GameModule = {

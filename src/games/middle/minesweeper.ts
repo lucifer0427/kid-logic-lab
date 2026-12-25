@@ -7,7 +7,7 @@ import { computeSessionMetrics } from '../../telemetry/asiCalculator';
 
 export const minesweeperGame: GameModule = {
   id: 'minesweeper',
-  title: '星塵純演繹掃雷',
+  title: '星塵純演繹踩地雷',
   subtitle: '數字代表周圍 8 格有幾顆休眠星塵；用邏輯推出安全格並插上旗幟',
   ageTier: 'middle',
   ageLabel: '中年級 8–10 歲',

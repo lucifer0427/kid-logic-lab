@@ -15,7 +15,7 @@ import { getDailyQuest } from '../src/storage/engagement';
 import { scoreMastermindGuess } from '../src/games/junior/mastermind';
 import { generateBalancePuzzle } from '../src/games/middle/balanceScale';
 import { computeRuns } from '../src/games/senior/nonogram';
-import { isValidTakuzuBoard } from '../src/games/senior/binaryPuzzle';
+import { isValidTakuzuBoard, VALID_TAKUZU_6X6 } from '../src/games/senior/binaryPuzzle';
 import { evaluateArithmeticExpr } from '../src/games/senior/target24';
 import { generateFlankerTrial } from '../src/games/middle/flankerFish';
 import { isAxTarget } from '../src/games/senior/axCpt';
@@ -24,11 +24,13 @@ import { escapeHtml } from '../src/ui/escapeHtml';
 import { isKnightMove } from '../src/games/senior/knightTour';
 import { isValidSet } from '../src/games/senior/setMatch';
 import { ALL_GAME_IDS } from '../src/engine/types';
-import { traceLaser } from '../src/games/middle/mirrorMaze';
+import { LASER_LEVELS, MirrorCell, traceLaser } from '../src/games/middle/mirrorMaze';
 import { floodFillGrid } from '../src/games/middle/colorFlood';
 import { isPrime } from '../src/games/senior/primeSieve';
 import { caesarEncode } from '../src/games/senior/cipherBreak';
 import { rotatePolyCells } from '../src/games/senior/polyominoFit';
+import { buildWordSearchBoard } from '../src/games/middle/wordSearch';
+import { renderThemedTokenSvg } from '../src/ui/theme/okabeIto';
 
 describe('SeededRng', () => {
   it('produces identical deterministic sequences for the same seed', () => {
@@ -333,5 +335,78 @@ describe('New Games Pure Logic', () => {
     r1.forEach(([r, c]) => filled.add(`${r},${c}`));
     r3.forEach(([r, c]) => filled.add(`${r},${c + 1}`));
     expect(filled.size).toBe(8);
+  });
+
+  it('verifies every built-in Takuzu 6x6 solution satisfies all rules including unique rows and columns', () => {
+    expect(VALID_TAKUZU_6X6.length).toBeGreaterThanOrEqual(2);
+    for (const board of VALID_TAKUZU_6X6) {
+      expect(board).toHaveLength(36);
+      expect(board.every((v) => v === 0 || v === 1)).toBe(true);
+      expect(isValidTakuzuBoard(board)).toBe(true);
+      const rowKeys = new Set<string>();
+      const colKeys = new Set<string>();
+      for (let i = 0; i < 6; i++) {
+        const row = board.slice(i * 6, i * 6 + 6);
+        const col = Array.from({ length: 6 }, (_, r) => board[r * 6 + i]);
+        expect(row.filter((v) => v === 0)).toHaveLength(3);
+        expect(col.filter((v) => v === 0)).toHaveLength(3);
+        rowKeys.add(row.join(''));
+        colKeys.add(col.join(''));
+      }
+      expect(rowKeys.size).toBe(6);
+      expect(colKeys.size).toBe(6);
+    }
+  });
+
+  it('places Word Search target words accurately both horizontally and vertically', () => {
+    let sawVertical = false;
+    let sawHorizontal = false;
+    for (let seed = 100; seed < 130; seed++) {
+      const board = buildWordSearchBoard(seed * 37, 5);
+      expect(board.targets).toHaveLength(3);
+      for (const word of board.targets) {
+        const coords = board.targetCoords.get(word)!;
+        expect(coords).toHaveLength(word.length);
+        const spelled = coords.map((idx) => board.grid[idx]).join('');
+        expect(spelled).toBe(word);
+        const step = coords[1] - coords[0];
+        expect(step === 1 || step === 5).toBe(true);
+        for (let i = 1; i < coords.length; i++) {
+          expect(coords[i] - coords[i - 1]).toBe(step);
+        }
+        if (step === 1) sawHorizontal = true;
+        if (step === 5) sawVertical = true;
+      }
+    }
+    expect(sawHorizontal).toBe(true);
+    expect(sawVertical).toBe(true);
+  });
+
+  it('verifies every Mirror Maze level has a unique solution hitting all 3 mirrors', () => {
+    for (const lvl of LASER_LEVELS) {
+      let winCount = 0;
+      for (let mask = 0; mask < 1 << lvl.mirrorCells.length; mask++) {
+        const g: MirrorCell[] = new Array<MirrorCell>(lvl.size * lvl.size).fill(0);
+        lvl.mirrorCells.forEach((cellIdx, i) => {
+          g[cellIdx] = (mask >> i) & 1 ? 2 : 1;
+        });
+        const beam = traceLaser(g, lvl.size, lvl.start[0], lvl.start[1], lvl.start[2]);
+        if (beam.some(([r, c]) => r === lvl.goal[0] && c === lvl.goal[1])) {
+          winCount += 1;
+          const usedMirrors = lvl.mirrorCells.filter((cellIdx) =>
+            beam.some(([r, c]) => r * lvl.size + c === cellIdx),
+          );
+          expect(usedMirrors.length).toBe(lvl.mirrorCells.length);
+        }
+      }
+      expect(winCount).toBe(1);
+    }
+  });
+
+  it('renders 8 completely distinct Memory Pairs tokens across all 3 theme skins', () => {
+    for (const skin of ['geometry', 'space', 'forest'] as const) {
+      const rendered = new Set(Array.from({ length: 8 }, (_, i) => renderThemedTokenSvg(i, skin, 40)));
+      expect(rendered.size).toBe(8);
+    }
   });
 });

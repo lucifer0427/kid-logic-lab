@@ -6,22 +6,22 @@ import { createTutorialOverlay } from '../../ui/components/TutorialOverlay';
 import { computeSessionMetrics } from '../../telemetry/asiCalculator';
 
 // Valid 6x6 Takuzu (Binary Puzzle) solved boards (no 3 consecutive, 3 zeros & 3 ones per row/col, unique rows/cols)
-const VALID_TAKUZU_6X6: readonly number[][] = [
+export const VALID_TAKUZU_6X6: readonly number[][] = [
   [
-    0, 1, 0, 1, 1, 0,
-    1, 0, 1, 0, 0, 1,
-    1, 1, 0, 0, 1, 0,
+    0, 0, 1, 0, 1, 1,
     0, 0, 1, 1, 0, 1,
-    1, 0, 0, 1, 0, 1,
-    0, 1, 1, 0, 1, 0,
+    1, 1, 0, 0, 1, 0,
+    0, 1, 0, 0, 1, 1,
+    1, 0, 1, 1, 0, 0,
+    1, 1, 0, 1, 0, 0,
   ],
   [
-    1, 0, 1, 0, 0, 1,
-    0, 1, 0, 1, 1, 0,
+    0, 0, 1, 0, 1, 1,
     0, 0, 1, 1, 0, 1,
     1, 1, 0, 0, 1, 0,
-    0, 1, 1, 0, 1, 0,
-    1, 0, 0, 1, 0, 1,
+    0, 1, 0, 1, 0, 1,
+    1, 0, 1, 0, 1, 0,
+    1, 1, 0, 1, 0, 0,
   ],
 ];
 

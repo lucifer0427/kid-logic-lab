@@ -7,6 +7,74 @@ import { computeSessionMetrics } from '../../telemetry/asiCalculator';
 
 const WORDS = ['CAT', 'DOG', 'SUN', 'MAP', 'BOX', 'FUN', 'STAR', 'BLUE'];
 
+export interface WordSearchBoard {
+  size: number;
+  grid: string[];
+  targets: string[];
+  targetCoords: Map<string, number[]>;
+}
+
+export function buildWordSearchBoard(seed: number, size = 5): WordSearchBoard {
+  const rng = new SeededRng(seed);
+  const placed: (string | null)[] = new Array<string | null>(size * size).fill(null);
+  const targets = rng.shuffle([...WORDS]).slice(0, 3);
+  const targetCoords = new Map<string, number[]>();
+
+  // Place each target either horizontally or vertically (allowing matching-letter intersections only)
+  targets.forEach((word, wordIdx) => {
+    const preferVertical = wordIdx === 1 ? true : rng.next() < 0.5;
+    const orientations: boolean[] = [preferVertical, !preferVertical];
+    let didPlace = false;
+
+    for (const vertical of orientations) {
+      const candidates: number[][] = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (vertical && r + word.length > size) continue;
+          if (!vertical && c + word.length > size) continue;
+          const coords: number[] = [];
+          let ok = true;
+          for (let k = 0; k < word.length; k++) {
+            const idx = (vertical ? r + k : r) * size + (vertical ? c : c + k);
+            const existing = placed[idx];
+            if (existing !== null && existing !== word[k]) {
+              ok = false;
+              break;
+            }
+            coords.push(idx);
+          }
+          if (ok) candidates.push(coords);
+        }
+      }
+
+      if (candidates.length > 0) {
+        const chosen = candidates[rng.int(0, candidates.length - 1)];
+        chosen.forEach((idx, k) => {
+          placed[idx] = word[k];
+        });
+        targetCoords.set(word, chosen);
+        didPlace = true;
+        break;
+      }
+    }
+
+    if (!didPlace) {
+      // Fallback: place on an unused row horizontally
+      const fallbackRow = wordIdx % size;
+      const coords: number[] = [];
+      for (let k = 0; k < word.length; k++) {
+        const idx = fallbackRow * size + k;
+        placed[idx] = word[k];
+        coords.push(idx);
+      }
+      targetCoords.set(word, coords);
+    }
+  });
+
+  const grid = placed.map((ch) => ch ?? String.fromCharCode(65 + rng.int(0, 25)));
+  return { size, grid, targets, targetCoords };
+}
+
 export const wordSearchGame: GameModule = {
   id: 'wordSearch',
   title: '字母矩陣搜尋',
@@ -17,25 +85,7 @@ export const wordSearchGame: GameModule = {
   primaryAxis: 'attentionStability',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {
-    const rng = new SeededRng(config.seed);
-    const size = 5;
-    const grid = Array.from({ length: size * size }, () => String.fromCharCode(65 + rng.int(0, 25)));
-    const targets = rng.shuffle([...WORDS]).slice(0, 3);
-    const targetCoords = new Map<string, number[]>();
-
-    // Place 3 words cleanly (horizontal on distinct rows to avoid accidental collision)
-    const rows = rng.shuffle([0, 1, 2, 3, 4]).slice(0, 3);
-    targets.forEach((word, i) => {
-      const r = rows[i];
-      const startC = rng.int(0, size - word.length);
-      const coords: number[] = [];
-      for (let k = 0; k < word.length; k++) {
-        const idx = r * size + (startC + k);
-        grid[idx] = word[k];
-        coords.push(idx);
-      }
-      targetCoords.set(word, coords);
-    });
+    const { size, grid, targets, targetCoords } = buildWordSearchBoard(config.seed, 5);
 
     const foundWords = new Set<string>();
     const foundCells = new Set<number>();

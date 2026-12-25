@@ -256,7 +256,8 @@ function renderHome(): void {
   const skinButtons = THEME_SKINS.map(
     (s) => `
       <button type="button"
-        class="btn ${prefs.themeSkin === s.id ? 'btn-primary' : 'btn-outline'} skin-btn"
+        class="btn ${prefs.themeSkin === s.id ? 'btn-primary is-active' : 'btn-outline'} skin-btn"
+        aria-pressed="${prefs.themeSkin === s.id}"
         data-skin="${s.id}">
         ${s.label}
       </button>
@@ -715,7 +716,10 @@ function openDashboard(): void {
   const main = document.createElement('main');
   main.className = 'home-main';
   appEl.appendChild(main);
-  void renderDashboard(main, renderHome);
+  const gameTitles = Object.fromEntries(
+    Object.values(GAMES).map((g) => [g.id, g.title]),
+  ) as Record<string, string>;
+  void renderDashboard(main, renderHome, gameTitles);
 }
 
 // Boot: check if launched via classroom URL seed or async friend challenge

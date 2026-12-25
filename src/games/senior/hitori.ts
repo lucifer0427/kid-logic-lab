@@ -50,7 +50,7 @@ const HITORI_PUZZLES: readonly HitoriPuzzle[] = [
 export const hitoriGame: GameModule = {
   id: 'hitori',
   title: '數字消除（Hitori）',
-  subtitle: '點擊重複的數字將它塗黑消除，使每行每列無重複數字，且黑格不可上下左右相鄰！',
+  subtitle: '點擊重複的數字塗黑消除：每行每列無重複數字、黑格不可相鄰，且留下的白格必須全部相連！',
   ageTier: 'senior',
   ageLabel: '高年級 10–12 歲',
   evidenceBadge: '多重約束排除（Hitori）',
@@ -203,8 +203,8 @@ export const hitoriGame: GameModule = {
     statusLine.textContent = '找出每行每列重複出現的數字，點一下將它塗黑消除！';
 
     if (config.showTutorial) {
-      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">把多出來的重複數字塗黑，且兩個黑格不能貼在一起！</div>`;
-      const overlay = createTutorialOverlay('消除重複數字，遵守黑格不相鄰規則', svg, () => {
+      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">把重複數字塗黑，黑格不能相鄰，且留下的白格必須全部相連，不能被黑格隔開！</div>`;
+      const overlay = createTutorialOverlay('消除重複數字，遵守黑格不相鄰且白格相連規則', svg, () => {
         audioGateway.unlock();
         lastTapMs = performance.now();
       });

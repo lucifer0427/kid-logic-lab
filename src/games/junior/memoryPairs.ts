@@ -20,7 +20,7 @@ export const memoryPairsGame: GameModule = {
     const skin = config.themeSkin ?? 'geometry';
     const pairCount = config.level >= 2 ? 8 : 6; // 12 cards (4x3) or 16 cards (4x4)
     const deck = rng.shuffle(
-      Array.from({ length: pairCount }, (_, i) => i % 6).flatMap((v) => [v, v]),
+      Array.from({ length: pairCount }, (_, i) => i).flatMap((v) => [v, v]),
     );
     const matched = new Array<boolean>(deck.length).fill(false);
     let flipped: number[] = [];

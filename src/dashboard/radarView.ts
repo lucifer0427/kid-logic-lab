@@ -130,7 +130,11 @@ function renderTrendSvg(sessions: SessionRecord[]): string {
   `;
 }
 
-export async function renderDashboard(container: HTMLElement, onBack: () => void): Promise<void> {
+export async function renderDashboard(
+  container: HTMLElement,
+  onBack: () => void,
+  gameTitles?: Readonly<Record<string, string>>,
+): Promise<void> {
   const sessions = await getAllSessions();
   const sorted = [...sessions].sort((a, b) => b.timestamp - a.timestamp);
   const chronological = [...sessions].sort((a, b) => a.timestamp - b.timestamp);
@@ -144,10 +148,11 @@ export async function renderDashboard(container: HTMLElement, onBack: () => void
         hour: '2-digit',
         minute: '2-digit',
       });
+      const gameTitle = escapeHtml(gameTitles?.[s.gameId] ?? s.gameId);
       return `
         <tr>
           <td>${dateStr}</td>
-          <td>${s.gameId}</td>
+          <td>${gameTitle}</td>
           <td>Lv.${s.level}</td>
           <td>${s.metrics.asi}</td>
           <td>${Math.round(s.metrics.accuracy * 100)}%</td>

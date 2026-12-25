@@ -142,7 +142,8 @@ export const sudoku6x6Game: GameModule = {
         <div class="numpad-row">${numButtons}</div>
         <div class="mode-row">
           <button type="button" class="btn ${noteMode ? 'btn-primary' : 'btn-outline'}" id="toggle-note">
-            ${noteMode ? '✎ 筆記模式：開啟' : '✎ 筆記模式：關閉'}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;flex-shrink:0;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+            ${noteMode ? '筆記模式：開啟' : '筆記模式：關閉'}
           </button>
           <button type="button" class="btn btn-outline" id="smart-hint">💡 給我一條線索</button>
           <button type="button" class="btn btn-outline" id="clear-cell">清除此格</button>
@@ -285,15 +286,18 @@ export const sudoku6x6Game: GameModule = {
 
     if (config.showTutorial) {
       const tutorialSvg = `
-        <svg viewBox="0 0 220 110" width="220" height="110" aria-hidden="true">
-          <rect x="40" y="15" width="140" height="80" rx="8" fill="#F8FAFC" stroke="#0072B2" stroke-width="3"/>
-          <line x1="40" y1="55" x2="180" y2="55" stroke="#94A3B8" stroke-width="2"/>
-          <line x1="87" y1="15" x2="87" y2="95" stroke="#94A3B8" stroke-width="2"/>
-          <line x1="133" y1="15" x2="133" y2="95" stroke="#94A3B8" stroke-width="2"/>
-          <text x="63" y="42" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">1</text>
-          <text x="110" y="42" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">4</text>
-          <text x="157" y="42" text-anchor="middle" font-size="18" font-weight="700" fill="#009E73">?</text>
-          <text x="110" y="82" text-anchor="middle" font-size="12" fill="#475569">不重複 1–6</text>
+        <svg viewBox="0 0 220 120" width="220" height="120" aria-hidden="true">
+          <rect x="40" y="10" width="140" height="80" rx="8" fill="#F8FAFC" stroke="#0072B2" stroke-width="3"/>
+          <line x1="40" y1="50" x2="180" y2="50" stroke="#94A3B8" stroke-width="2"/>
+          <line x1="87" y1="10" x2="87" y2="90" stroke="#94A3B8" stroke-width="2"/>
+          <line x1="133" y1="10" x2="133" y2="90" stroke="#94A3B8" stroke-width="2"/>
+          <text x="63" y="37" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">1</text>
+          <text x="110" y="37" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">4</text>
+          <text x="157" y="37" text-anchor="middle" font-size="18" font-weight="700" fill="#009E73">?</text>
+          <text x="63" y="77" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">6</text>
+          <text x="110" y="77" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">2</text>
+          <text x="157" y="77" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">5</text>
+          <text x="110" y="110" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">每區不重複 1–6</text>
         </svg>
       `;
       const overlay = createTutorialOverlay('每行、每列與每塊 2×3 區塊內的 1–6 都不重複', tutorialSvg, () => {

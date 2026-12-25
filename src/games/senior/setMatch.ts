@@ -182,7 +182,7 @@ export const setMatchGame: GameModule = {
             } else {
               audioGateway.playTone('gentle');
               trials.push({ isTarget: true, correct: false, rtMs, errorType: 'rule' });
-              statusLine.textContent = '這 3 張有一個維度出現「兩同ㄧ異」囉，換一張試試！';
+              statusLine.textContent = '這 3 張有一個維度出現「兩同一異」囉，換一張試試！';
               selected = [];
               window.setTimeout(() => {
                 locked = false;
