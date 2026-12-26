@@ -62,6 +62,12 @@ export const VERIFIED_FUTOSHIKI: readonly FutoshikiPuzzle[] = [
   },
 ];
 
+export function buildFutoshikiVRowHtml(signs: readonly string[]): string {
+  return signs
+    .map((sign, c) => `<div class="futo-vsign">${sign}</div>${c < signs.length - 1 ? '<div class="futo-gap"></div>' : ''}`)
+    .join('');
+}
+
 export const futoshikiGame: GameModule = {
   id: 'futoshiki',
   title: '不等號數獨（Futoshiki）',
@@ -160,7 +166,7 @@ export const futoshikiGame: GameModule = {
         }
         rowsHtml.push(`<div class="futo-row">${cellRow.join('')}</div>`);
         if (r < 3) {
-          const vSigns = [0, 1, 2, 3].map((c) => `<div class="futo-vsign">${vertSign(r, c)}</div><div class="futo-gap"></div>`).slice(0, 7).join('');
+          const vSigns = buildFutoshikiVRowHtml([0, 1, 2, 3].map((c) => vertSign(r, c)));
           rowsHtml.push(`<div class="futo-vrow">${vSigns}</div>`);
         }
       }

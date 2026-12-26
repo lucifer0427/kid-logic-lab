@@ -33,7 +33,7 @@ import {
 import { GateKind, evalLogicCircuit, pickInitialLogicState } from '../src/games/senior/logicGate';
 import { CIPHER_PLAIN_WORDS } from '../src/games/senior/cipherBreak';
 import { generateAdultGateChallenge } from '../src/ui/components/AdultGateModal';
-import { VERIFIED_FUTOSHIKI } from '../src/games/senior/futoshiki';
+import { VERIFIED_FUTOSHIKI, buildFutoshikiVRowHtml } from '../src/games/senior/futoshiki';
 import { buildWordSearchBoard } from '../src/games/middle/wordSearch';
 
 describe('Eye-Rest 3010 State Machine', () => {
@@ -477,5 +477,12 @@ describe('QA Regression Checks (2026-12-26)', () => {
       expect(lv2.some((s) => fracKeys.has(s.join(',')))).toBe(true);
       expect(pickTarget24Rounds(seed, 2, 3)).toEqual(lv2);
     }
+  });
+
+  it('buildFutoshikiVRowHtml emits exactly 4 .futo-vsign and 3 .futo-gap elements without trailing gap', () => {
+    const html = buildFutoshikiVRowHtml(['∨', '', '∧', '']);
+    expect(html.match(/class="futo-vsign"/g)).toHaveLength(4);
+    expect(html.match(/class="futo-gap"/g)).toHaveLength(3);
+    expect(html.endsWith('<div class="futo-gap"></div>')).toBe(false);
   });
 });

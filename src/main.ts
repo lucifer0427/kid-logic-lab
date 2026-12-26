@@ -256,6 +256,39 @@ window.setInterval(() => {
   syncEyeRestUi();
 }, 10_000);
 
+function showSwUpdateBanner(): void {
+  if (document.getElementById('sw-update-banner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'sw-update-banner';
+  banner.className = 'sw-update-banner';
+  banner.setAttribute('role', 'status');
+  banner.setAttribute('aria-live', 'polite');
+  banner.innerHTML = `
+    <span>✨ 已有新版本可以使用！重新整理即可套用最新修正。</span>
+    <div class="sw-update-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="btn-sw-reload">立即更新</button>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-sw-dismiss">稍後</button>
+    </div>
+  `;
+  banner.querySelector('#btn-sw-reload')?.addEventListener('click', () => {
+    window.location.reload();
+  });
+  banner.querySelector('#btn-sw-dismiss')?.addEventListener('click', () => {
+    banner.remove();
+  });
+  document.body.appendChild(banner);
+}
+
+if ('serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let updateShown = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || updateShown) return;
+    updateShown = true;
+    showSwUpdateBanner();
+  });
+}
+
 function generateFreshSeed(): number {
   return Math.floor(10000 + Math.random() * 89999);
 }
