@@ -7,7 +7,7 @@ import { createTutorialOverlay } from '../../ui/components/TutorialOverlay';
 import { computeSessionMetrics } from '../../telemetry/asiCalculator';
 
 /**
- * AX-CPT (Continuous Performance Test) adapted for 10–12yo ADHD vigilance & proactive control.
+ * AX-CPT (Continuous Performance Test) adapted for 10–12yo sustained attention & proactive control.
  * Rule: Press ONLY when Cue (Star, idx 4) is immediately followed by Probe (Diamond, idx 3).
  * Inhibit on Star -> Circle (AY lure), Square -> Diamond (BX lure), or Square -> Circle (BY).
  */
@@ -24,8 +24,8 @@ export const axCptGame: GameModule = {
   title: '雙步線索巡邏員（AX-CPT）',
   subtitle: '記住前一個線索：只有「朱紅星形 ★」緊接著「深藍菱形 ◆」時才點擊！',
   ageTier: 'senior',
-  ageLabel: '高年級 10–12 歲・ADHD 特訓',
-  evidenceBadge: '已獲臨床範式實證（AX-CPT 持續警覺與脈絡維持）',
+  ageLabel: '高年級 10–12 歲・專注練習',
+  evidenceBadge: '經典認知範式改編（AX-CPT 持續警覺與脈絡維持）',
   primaryAxis: 'attentionStability',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {

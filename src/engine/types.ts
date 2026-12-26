@@ -52,7 +52,8 @@ export type GameId =
   | 'cipherBreak'
   | 'hitori'
   | 'futoshiki'
-  | 'polyominoFit';
+  | 'polyominoFit'
+  | 'stroop';
 
 export const ALL_GAME_IDS: readonly GameId[] = [
   'gonogo',
@@ -88,6 +89,7 @@ export const ALL_GAME_IDS: readonly GameId[] = [
   'numberPyramid',
   'colorFlood',
   'anagramSort',
+  'stroop',
   'nback',
   'logicGate',
   'sudoku6x6',
@@ -137,6 +139,19 @@ export interface SessionMetrics {
   asi: number;
 }
 
+export interface ExtraMetricItem {
+  label: string;
+  value: string;
+}
+
+export interface PersonalBestSummary {
+  metricKey: string;
+  label: string;
+  value: number;
+  unit: string;
+  better: 'lower' | 'higher';
+}
+
 export interface SessionRecord {
   id: string;
   timestamp: number;
@@ -147,6 +162,10 @@ export interface SessionRecord {
   metrics: SessionMetrics;
   /** Normalized 0–100 score for the game's cognitive axes */
   axisScores: Partial<Record<CognitiveAxis, number>>;
+  /** Optional task-specific metrics displayed on the summary card (backward-compatible) */
+  extraMetrics?: ExtraMetricItem[];
+  /** Optional local-only personal best comparison metadata (backward-compatible) */
+  pbSummary?: PersonalBestSummary;
 }
 
 export interface GameLaunchConfig {

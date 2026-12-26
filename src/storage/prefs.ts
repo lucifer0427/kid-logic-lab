@@ -2,13 +2,14 @@ import { ALL_GAME_IDS, AgeTier, GameId, ThemeSkin } from '../engine/types';
 
 export interface UserPrefs {
   muted: boolean;
+  reducedMotion: boolean;
   ageTier: AgeTier;
   themeSkin: ThemeSkin;
   nickname: string;
   levels: Record<GameId, number>;
 }
 
-const PREFS_KEY = 'kid_logic_lab_prefs_v1';
+export const PREFS_KEY = 'kid_logic_lab_prefs_v1';
 
 function defaultLevels(): Record<GameId, number> {
   const levels = {} as Record<GameId, number>;
@@ -18,14 +19,19 @@ function defaultLevels(): Record<GameId, number> {
   return levels;
 }
 
-export function loadPrefs(): UserPrefs {
-  const defaults: UserPrefs = {
+export function createDefaultPrefs(): UserPrefs {
+  return {
     muted: false,
+    reducedMotion: false,
     ageTier: 'junior',
     themeSkin: 'geometry',
     nickname: '',
     levels: defaultLevels(),
   };
+}
+
+export function loadPrefs(): UserPrefs {
+  const defaults = createDefaultPrefs();
 
   try {
     const raw = localStorage.getItem(PREFS_KEY);
@@ -33,6 +39,7 @@ export function loadPrefs(): UserPrefs {
     const parsed = JSON.parse(raw) as Partial<UserPrefs>;
     return {
       muted: Boolean(parsed.muted),
+      reducedMotion: Boolean(parsed.reducedMotion),
       ageTier: parsed.ageTier ?? defaults.ageTier,
       themeSkin: parsed.themeSkin ?? defaults.themeSkin,
       nickname: typeof parsed.nickname === 'string' ? parsed.nickname.slice(0, 16) : '',

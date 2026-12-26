@@ -16,7 +16,11 @@ export const MILESTONE_BADGES: readonly BadgeDef[] = [
   { id: 'maze_coder', icon: '🤖', title: '積木工程師', desc: '成功引導積木迷宮走到終點' },
   { id: 'memory_spark', icon: '✨', title: '記憶閃電', desc: '記憶或 N-Back 任務達 85% 以上正確率' },
   { id: 'daily_explorer', icon: '🏅', title: '今日探險達成', desc: '完成「今日大腦探險」全部 3 個關卡' },
-  { id: 'streak_builder', icon: '📚', title: '持之以恆', desc: '累積完成 5 次以上大腦練習' },
+  // 保留既有 ID 相容舊備份：此為「累積次數里程碑」，絕非連續登入斷簽懲罰
+  { id: 'streak_builder', icon: '📚', title: '持之以恆', desc: '累積完成 5 次以上大腦練習（無時間壓力）' },
+  { id: 'stroop_focus', icon: '🎨', title: '色字觀察家', desc: '完成色字變色龍且正確率達 80% 以上' },
+  { id: 'visual_eagle', icon: '🦅', title: '鷹眼小偵探', desc: '視覺搜尋單局正確率達 90% 以上' },
+  { id: 'pb_record', icon: '📈', title: '自我突破', desc: '刷新任一項本機個人最佳紀錄' },
 ] as const;
 
 export interface DailyQuest {
@@ -51,7 +55,7 @@ export function getDailyQuest(ageTier: AgeTier, dateKey = getTodayKey()): DailyQ
       ['latinSquare', 'mastermind'],
     ],
     middle: [
-      ['spatialConflict', 'minesweeper'],
+      ['spatialConflict', 'minesweeper', 'stroop'],
       ['hanoi', 'lightsOut', 'sokoban'],
       ['matrixPattern', 'blockMaze', 'balanceScale'],
     ],
@@ -101,6 +105,7 @@ export function saveEngagement(state: EngagementState): void {
 export function recordSessionEngagement(
   record: Omit<SessionRecord, 'id' | 'timestamp'>,
   dateKey = getTodayKey(),
+  isNewPersonalBest = false,
 ): { state: EngagementState; newlyUnlocked: BadgeDef[] } {
   const state = loadEngagement();
   state.totalSessions += 1;
@@ -147,6 +152,15 @@ export function recordSessionEngagement(
     record.metrics.accuracy >= 0.85
   ) {
     grant('memory_spark');
+  }
+  if (record.gameId === 'stroop' && record.metrics.accuracy >= 0.8) {
+    grant('stroop_focus');
+  }
+  if (record.gameId === 'conjunctionSearch' && record.metrics.accuracy >= 0.9) {
+    grant('visual_eagle');
+  }
+  if (isNewPersonalBest) {
+    grant('pb_record');
   }
   if (dailyDoneCount >= 3) grant('daily_explorer');
   if (state.totalSessions >= 5) grant('streak_builder');

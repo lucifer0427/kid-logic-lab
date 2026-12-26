@@ -1,0 +1,168 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  REST_DURATION_MS,
+  REST_LOCK_SECONDS,
+  STRETCH_HINT_SECONDS,
+  advanceEyeRest,
+  createInitialEyeRestState,
+  getEyeRestStatus,
+  resetEyeRestAfterBreak,
+} from '../src/storage/eyeRest';
+import { evaluatePersonalBest } from '../src/storage/personalBest';
+import { clearAllLocalData } from '../src/storage/clearAll';
+import { buildSchulteSequence, computeSchulteAdjustedTime } from '../src/games/junior/schulte';
+import { computeGoNoGoBreakdown, getGoNoGoConfig } from '../src/games/junior/goNoGo';
+import { computeStroopStats } from '../src/games/middle/stroop';
+import { evaluateAdaptiveN } from '../src/games/senior/nback';
+
+describe('Eye-Rest 3010 State Machine', () => {
+  it('triggers stretch hint at 15 min, rest lock at 30 min, and resets after break or new day', () => {
+    const day1 = '20261226';
+    const baseNow = 1_700_000_000_000;
+    let state = createInitialEyeRestState(day1);
+
+    state = advanceEyeRest(state, STRETCH_HINT_SECONDS, baseNow, day1);
+    let status = getEyeRestStatus(state, baseNow);
+    expect(status.needsStretchHint).toBe(true);
+    expect(status.isLocked).toBe(false);
+
+    state = advanceEyeRest(state, REST_LOCK_SECONDS - STRETCH_HINT_SECONDS, baseNow + 1000, day1);
+    status = getEyeRestStatus(state, baseNow + 1000);
+    expect(status.isLocked).toBe(true);
+    expect(status.remainingRestMs).toBe(REST_DURATION_MS);
+
+    // After 10 min break passes, auto-resets
+    const afterBreak = advanceEyeRest(state, 10, baseNow + 1000 + REST_DURATION_MS, day1);
+    expect(afterBreak.activeSeconds).toBe(0);
+    expect(afterBreak.lockedUntilMs).toBeNull();
+
+    // New day auto-resets
+    const nextDay = advanceEyeRest(state, 10, baseNow + 2000, '20261227');
+    expect(nextDay.dateKey).toBe('20261227');
+    expect(nextDay.activeSeconds).toBe(0);
+
+    // Explicit reset helper
+    expect(resetEyeRestAfterBreak(day1).activeSeconds).toBe(0);
+  });
+});
+
+describe('Personal Best Comparison', () => {
+  it('handles lower-is-better and higher-is-better comparisons accurately', () => {
+    expect(evaluatePersonalBest(null, 20.5, 'lower')).toBe(true);
+    expect(evaluatePersonalBest(20.5, 18.2, 'lower')).toBe(true);
+    expect(evaluatePersonalBest(20.5, 22.0, 'lower')).toBe(false);
+
+    expect(evaluatePersonalBest(null, 75, 'higher')).toBe(true);
+    expect(evaluatePersonalBest(75, 90, 'higher')).toBe(true);
+    expect(evaluatePersonalBest(90, 85, 'higher')).toBe(false);
+    expect(evaluatePersonalBest(90, Number.NaN, 'higher')).toBe(false);
+  });
+});
+
+describe('clearAllLocalData', () => {
+  it('removes all kid_logic_lab_* localStorage keys while preserving unrelated keys', async () => {
+    const store = new Map<string, string>([
+      ['kid_logic_lab_prefs_v1', '{}'],
+      ['kid_logic_lab_engagement_v1', '{}'],
+      ['kid_logic_lab_eye_rest_v1', '{}'],
+      ['kid_logic_lab_pb_v1', '{}'],
+      ['other_app_key', 'keep'],
+    ]);
+
+    const mockStorage: Storage = {
+      get length() {
+        return store.size;
+      },
+      clear: () => store.clear(),
+      getItem: (k: string) => store.get(k) ?? null,
+      key: (i: number) => Array.from(store.keys())[i] ?? null,
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    };
+
+    vi.stubGlobal('localStorage', mockStorage);
+    try {
+      await clearAllLocalData();
+      expect(store.has('kid_logic_lab_prefs_v1')).toBe(false);
+      expect(store.has('kid_logic_lab_engagement_v1')).toBe(false);
+      expect(store.has('kid_logic_lab_eye_rest_v1')).toBe(false);
+      expect(store.has('kid_logic_lab_pb_v1')).toBe(false);
+      expect(store.get('other_app_key')).toBe('keep');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('Upgraded Core Cognitive Paradigms (Blueprint 2.1)', () => {
+  it('computes Schulte adjusted score (+2s per error) and builds all 4 modes', () => {
+    expect(computeSchulteAdjustedTime(12.4, 0)).toBe(12.4);
+    expect(computeSchulteAdjustedTime(12.4, 3)).toBe(18.4);
+    expect(computeSchulteAdjustedTime(-2, -1)).toBe(0);
+
+    expect(buildSchulteSequence('number', 9).map((i) => i.label)).toEqual([
+      '1', '2', '3', '4', '5', '6', '7', '8', '9',
+    ]);
+    expect(buildSchulteSequence('bopomofo', 4).map((i) => i.label)).toEqual(['ㄅ', 'ㄆ', 'ㄇ', 'ㄈ']);
+    expect(buildSchulteSequence('alpha', 4).map((i) => i.label)).toEqual(['A', 'B', 'C', 'D']);
+    expect(buildSchulteSequence('dual', 4)).toEqual([
+      { label: '1', order: 0, group: 'A' },
+      { label: '1', order: 1, group: 'B' },
+      { label: '2', order: 2, group: 'A' },
+      { label: '2', order: 3, group: 'B' },
+    ]);
+  });
+
+  it('matches Go/No-Go age-tiered ratios/windows and computes ACC, inhibition, and mean RT', () => {
+    const lv1 = getGoNoGoConfig(1);
+    expect(lv1.noGoRatio).toBe(0.2);
+    expect(lv1.minStayMs).toBe(1500);
+    expect(lv1.maxStayMs).toBe(2000);
+    expect(lv1.reverseEvery).toBeNull();
+
+    const lv2 = getGoNoGoConfig(2);
+    expect(lv2.noGoRatio).toBe(0.25);
+    expect(lv2.minStayMs).toBe(1000);
+    expect(lv2.maxStayMs).toBe(1400);
+
+    const lv3 = getGoNoGoConfig(3);
+    expect(lv3.noGoRatio).toBe(0.3);
+    expect(lv3.minStayMs).toBe(800);
+    expect(lv3.maxStayMs).toBe(1100);
+    expect(lv3.reverseEvery).toBe(10);
+
+    const breakdown = computeGoNoGoBreakdown([
+      { isTarget: true, correct: true, rtMs: 500, errorType: 'none' },
+      { isTarget: true, correct: true, rtMs: 700, errorType: 'none' },
+      { isTarget: true, correct: false, rtMs: null, errorType: 'omission' },
+      { isTarget: false, correct: true, rtMs: null, errorType: 'none' },
+      { isTarget: false, correct: false, rtMs: 300, errorType: 'commission' },
+    ]);
+    expect(breakdown).toEqual({ hitAccPct: 67, inhibitionPct: 50, meanRtMs: 600 });
+  });
+
+  it('computes Stroop congruent vs incongruent accuracy and interference RT diff', () => {
+    const stats = computeStroopStats([
+      { congruent: true, correct: true, rtMs: 500 },
+      { congruent: true, correct: true, rtMs: 600 },
+      { congruent: false, correct: true, rtMs: 800 },
+      { congruent: false, correct: false, rtMs: 900 },
+    ]);
+    expect(stats.congruentAcc).toBe(1);
+    expect(stats.incongruentAcc).toBe(0.5);
+    expect(stats.congruentMeanRtMs).toBe(550);
+    expect(stats.incongruentMeanRtMs).toBe(800);
+    expect(stats.interferenceDiffMs).toBe(250);
+  });
+
+  it('adapts N-back gently between 1-back and 2-back without dropping below 1', () => {
+    expect(evaluateAdaptiveN(1, 0.85)).toBe(2);
+    expect(evaluateAdaptiveN(1, 0.7)).toBe(1);
+    expect(evaluateAdaptiveN(2, 0.5)).toBe(1);
+    expect(evaluateAdaptiveN(2, 0.65)).toBe(2);
+  });
+});

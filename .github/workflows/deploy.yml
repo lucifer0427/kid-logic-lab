@@ -24,8 +24,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run check:compliance
       - run: npm test
       - run: npm run build
+      - run: node scripts/compliance-check.mjs --dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

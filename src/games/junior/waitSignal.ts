@@ -13,7 +13,7 @@ export const waitSignalGame: GameModule = {
   title: '耐心等待訊號（抗搶按）',
   subtitle: '能量環還在充能時忍住不按，等到變成「藍綠星星 ✓」再穩穩點一下',
   ageTier: 'junior',
-  ageLabel: '低年級 6–8 歲・ADHD 特訓',
+  ageLabel: '低年級 6–8 歲・專注練習',
   evidenceBadge: '延遲滿足與衝動抑制（DRT 範式）',
   primaryAxis: 'impulseInhibition',
 

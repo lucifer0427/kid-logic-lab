@@ -290,9 +290,9 @@ describe('New Games Pure Logic', () => {
     ).toBe(false);
   });
 
-  it('registers all 50 distinct games in ALL_GAME_IDS', () => {
-    expect(new Set(ALL_GAME_IDS).size).toBe(50);
-    expect(ALL_GAME_IDS).toHaveLength(50);
+  it('registers all 51 distinct games in ALL_GAME_IDS', () => {
+    expect(new Set(ALL_GAME_IDS).size).toBe(51);
+    expect(ALL_GAME_IDS).toHaveLength(51);
   });
 
   it('traces Laser Mirror Maze reflections accurately', () => {

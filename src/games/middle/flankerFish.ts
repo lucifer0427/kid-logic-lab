@@ -26,7 +26,7 @@ export const flankerFishGame: GameModule = {
   title: '魚群領袖方向（抗干擾）',
   subtitle: '五隻小魚一起游，忽略旁邊干擾的魚，只看「正中間」那隻游向哪邊！',
   ageTier: 'middle',
-  ageLabel: '中年級 8–10 歲・ADHD 特訓',
+  ageLabel: '中年級 8–10 歲・專注練習',
   evidenceBadge: '已獲範式實證（Eriksen Flanker 干擾抑制）',
   primaryAxis: 'impulseInhibition',
 

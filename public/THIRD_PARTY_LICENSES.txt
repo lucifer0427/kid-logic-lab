@@ -1,0 +1,38 @@
+Kid Logic Lab — Third-Party Open Source Licenses
+=================================================
+
+This project is released under the MIT License (see repository LICENSE).
+Below are the primary runtime and build-time open-source dependencies.
+No GPL, AGPL, LGPL (statically bundled), or CC-BY-SA dependencies are used.
+
+-------------------------------------------------------------------------------
+1. Runtime Dependencies
+-------------------------------------------------------------------------------
+- qrcode-generator (v2.0.4)
+  License: MIT
+  Copyright (c) Kazuhiko Arase
+  Repository: https://github.com/kazuhikoarase/qrcode-generator
+
+-------------------------------------------------------------------------------
+2. Primary Build & Test Tooling (devDependencies)
+-------------------------------------------------------------------------------
+- vite (v6.0.3) — MIT License — Evan You and Vite contributors
+- vite-plugin-pwa (v0.21.1) — MIT License — Anthony Fu and contributors
+- typescript (v5.7.2) — Apache-2.0 License — Microsoft Corporation
+- vitest (v2.1.8) — MIT License — Anthony Fu and Vitest contributors
+- @types/qrcode-generator (v0.0.16) — MIT License — DefinitelyTyped contributors
+
+-------------------------------------------------------------------------------
+3. Indirect Build Data Attribution (CC-BY-4.0, dev-only)
+-------------------------------------------------------------------------------
+- caniuse-lite (v1.0.30001828)
+  License: CC-BY-4.0 (Creative Commons Attribution 4.0 International)
+  Source: https://github.com/browserslist/caniuse-lite (data from caniuse.com)
+  Note: Used only by build tooling during compilation; not redistributed as standalone media.
+
+-------------------------------------------------------------------------------
+4. Visual Assets & Fonts
+-------------------------------------------------------------------------------
+- All game graphics and icons are original procedural SVG / HTML5 Canvas 2D drawings.
+- All sound chimes are synthesized in real time via the Web Audio API.
+- Typography uses the device's built-in system font stack (zero external font CDN requests).

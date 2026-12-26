@@ -1,6 +1,7 @@
 import { SessionRecord } from '../engine/types';
 import { getAllSessions, saveSession } from './db';
 import { EngagementState, loadEngagement, saveEngagement } from './engagement';
+import { PersonalBestMap, loadPersonalBests, savePersonalBests } from './personalBest';
 import { UserPrefs, loadPrefs, savePrefs } from './prefs';
 
 export interface LearningBackupV1 {
@@ -9,6 +10,7 @@ export interface LearningBackupV1 {
   sessions: SessionRecord[];
   engagement?: EngagementState;
   prefs?: UserPrefs;
+  personalBests?: PersonalBestMap;
 }
 
 export async function exportSessionsJson(): Promise<string> {
@@ -19,6 +21,7 @@ export async function exportSessionsJson(): Promise<string> {
     sessions,
     engagement: loadEngagement(),
     prefs: loadPrefs(),
+    personalBests: loadPersonalBests(),
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -40,6 +43,9 @@ export async function importSessionsJson(jsonText: string): Promise<number> {
   }
   if (parsed.prefs && parsed.prefs.levels) {
     savePrefs(parsed.prefs);
+  }
+  if (parsed.personalBests && typeof parsed.personalBests === 'object' && !Array.isArray(parsed.personalBests)) {
+    savePersonalBests(parsed.personalBests);
   }
   return imported;
 }

@@ -33,6 +33,7 @@ import { mirrorMazeGame } from './games/middle/mirrorMaze';
 import { numberPyramidGame } from './games/middle/numberPyramid';
 import { colorFloodGame } from './games/middle/colorFlood';
 import { anagramSortGame } from './games/middle/anagramSort';
+import { stroopGame } from './games/middle/stroop';
 import { nbackGame } from './games/senior/nback';
 import { logicGateGame } from './games/senior/logicGate';
 import { sudoku6x6Game } from './games/senior/sudoku6x6';
@@ -50,7 +51,7 @@ import { cipherBreakGame } from './games/senior/cipherBreak';
 import { hitoriGame } from './games/senior/hitori';
 import { futoshikiGame } from './games/senior/futoshiki';
 import { polyominoFitGame } from './games/senior/polyominoFit';
-import { loadPrefs, savePrefs } from './storage/prefs';
+import { createDefaultPrefs, loadPrefs, savePrefs } from './storage/prefs';
 import { saveSession } from './storage/db';
 import { buildChallengeUrl, buildShareUrl, parseUrlSeed } from './storage/urlSeed';
 import {
@@ -61,8 +62,18 @@ import {
   loadEngagement,
   recordSessionEngagement,
 } from './storage/engagement';
+import { updatePersonalBest, PersonalBestUpdateResult } from './storage/personalBest';
+import {
+  advanceEyeRest,
+  getEyeRestStatus,
+  loadEyeRestState,
+  resetEyeRestAfterBreak,
+  saveEyeRestState,
+} from './storage/eyeRest';
 import { audioGateway } from './ui/audio/unlock';
 import { showQrModal } from './ui/components/QrModal';
+import { EyeRestOverlayController, showEyeRestOverlay } from './ui/components/EyeRestOverlay';
+import { createSiteFooter } from './ui/components/SiteFooter';
 import { escapeHtml } from './ui/escapeHtml';
 import { renderDashboard } from './dashboard/radarView';
 import {
@@ -105,6 +116,7 @@ const GAMES: Record<GameId, GameModule> = {
   numberPyramid: numberPyramidGame,
   colorFlood: colorFloodGame,
   anagramSort: anagramSortGame,
+  stroop: stroopGame,
   nback: nbackGame,
   logicGate: logicGateGame,
   sudoku6x6: sudoku6x6Game,
@@ -124,23 +136,24 @@ const GAMES: Record<GameId, GameModule> = {
   polyominoFit: polyominoFitGame,
 };
 
-const ADHD_GAME_IDS: readonly GameId[] = [
+const FOCUS_GAME_IDS: readonly GameId[] = [
   'waitSignal',
   'flankerFish',
   'axCpt',
+  'stroop',
   'gonogo',
   'dccsMaze',
   'spatialConflict',
   'nback',
 ];
 
-type HomeFilter = AgeTier | 'adhd';
+type HomeFilter = AgeTier | 'focus';
 
 const AGE_TIERS: { id: HomeFilter; label: string }[] = [
   { id: 'junior', label: '低年級（6–8 歲）' },
   { id: 'middle', label: '中年級（8–10 歲）' },
   { id: 'senior', label: '高年級（10–12 歲）' },
-  { id: 'adhd', label: '🌟 ADHD 專注特訓' },
+  { id: 'focus', label: '🌟 專注與煞車練習' },
 ];
 
 const THEME_SKINS: { id: ThemeSkin; label: string }[] = [
@@ -154,7 +167,91 @@ let prefs = loadPrefs();
 let activeFilter: HomeFilter = prefs.ageTier;
 audioGateway.setMuted(prefs.muted);
 
+function applyReducedMotionAttr(): void {
+  document.documentElement.dataset.reducedMotion = String(prefs.reducedMotion);
+}
+applyReducedMotionAttr();
+
 let cleanupActiveGame: (() => void) | null = null;
+let eyeRestOverlay: EyeRestOverlayController | null = null;
+let eyeRestState = loadEyeRestState();
+let eyeRestBannerDismissedThisRun = false;
+
+function resetAllAndGoHome(): void {
+  prefs = createDefaultPrefs();
+  activeFilter = prefs.ageTier;
+  audioGateway.setMuted(prefs.muted);
+  applyReducedMotionAttr();
+  eyeRestState = resetEyeRestAfterBreak();
+  eyeRestBannerDismissedThisRun = false;
+  if (eyeRestOverlay) {
+    eyeRestOverlay.close();
+    eyeRestOverlay = null;
+  }
+  renderHome();
+}
+
+function updateEyeRestBanner(): void {
+  const existing = document.getElementById('eye-rest-hint-banner');
+  const status = getEyeRestStatus(eyeRestState, Date.now());
+  if (!status.needsStretchHint || eyeRestBannerDismissedThisRun) {
+    existing?.remove();
+    return;
+  }
+  if (existing) return;
+
+  const banner = document.createElement('div');
+  banner.id = 'eye-rest-hint-banner';
+  banner.className = 'eye-rest-banner';
+  banner.setAttribute('role', 'status');
+  banner.innerHTML = `
+    <span>🌿 已經連續練習 15 分鐘囉！建議稍微伸展一下肩膀、看看遠方讓眼睛放鬆。</span>
+    <button type="button" class="btn btn-outline btn-sm" id="btn-dismiss-eye-hint">知道了</button>
+  `;
+  banner.querySelector('#btn-dismiss-eye-hint')?.addEventListener('click', () => {
+    eyeRestBannerDismissedThisRun = true;
+    eyeRestState = { ...eyeRestState, hintDismissed: true };
+    saveEyeRestState(eyeRestState);
+    banner.remove();
+  });
+  appEl.insertBefore(banner, appEl.children[1] ?? null);
+}
+
+function syncEyeRestUi(): void {
+  const now = Date.now();
+  const status = getEyeRestStatus(eyeRestState, now);
+
+  if (status.isLocked) {
+    if (!eyeRestOverlay) {
+      eyeRestOverlay = showEyeRestOverlay(status.remainingRestMs, () => {
+        eyeRestState = resetEyeRestAfterBreak();
+        saveEyeRestState(eyeRestState);
+        eyeRestOverlay = null;
+        eyeRestBannerDismissedThisRun = false;
+        updateEyeRestBanner();
+      });
+    } else {
+      eyeRestOverlay.updateRemaining(status.remainingRestMs);
+    }
+  } else if (eyeRestOverlay) {
+    eyeRestOverlay.close();
+    eyeRestOverlay = null;
+    eyeRestState = resetEyeRestAfterBreak();
+    saveEyeRestState(eyeRestState);
+    eyeRestBannerDismissedThisRun = false;
+  }
+
+  updateEyeRestBanner();
+}
+
+// Track active foreground time every 10s (pauses when tab is hidden)
+window.setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  const now = Date.now();
+  eyeRestState = advanceEyeRest(eyeRestState, 10, now, getTodayKey());
+  saveEyeRestState(eyeRestState);
+  syncEyeRestUi();
+}, 10_000);
 
 function generateFreshSeed(): number {
   return Math.floor(10000 + Math.random() * 89999);
@@ -175,10 +272,13 @@ function renderShellHeader(activeView: 'home' | 'game' | 'dashboard' | 'battle')
       <span class="brand-dot" aria-hidden="true"></span>
       <div>
         <h1>Kid Logic Lab</h1>
-        <span class="brand-sub">國小專注力與邏輯訓練（零個資・離線可用）</span>
+        <span class="brand-sub">國小教育益智與視覺觀察互動小遊戲（零個資・離線可用）</span>
       </div>
     </div>
     <div class="topbar-actions">
+      <button type="button" class="btn btn-outline" id="btn-reduced-motion" aria-pressed="${prefs.reducedMotion}">
+        ${prefs.reducedMotion ? '🐢 減少動態：開' : '🐢 減少動態：關'}
+      </button>
       <button type="button" class="btn btn-outline" id="btn-mute" aria-pressed="${prefs.muted}">
         ${prefs.muted ? '🔇 靜音中' : '🔊 音效開'}
       </button>
@@ -194,6 +294,15 @@ function renderShellHeader(activeView: 'home' | 'game' | 'dashboard' | 'battle')
       }
     </div>
   `;
+
+  header.querySelector('#btn-reduced-motion')?.addEventListener('click', () => {
+    prefs.reducedMotion = !prefs.reducedMotion;
+    savePrefs(prefs);
+    applyReducedMotionAttr();
+    const btn = header.querySelector('#btn-reduced-motion') as HTMLButtonElement;
+    btn.textContent = prefs.reducedMotion ? '🐢 減少動態：開' : '🐢 減少動態：關';
+    btn.setAttribute('aria-pressed', String(prefs.reducedMotion));
+  });
 
   header.querySelector('#btn-mute')?.addEventListener('click', () => {
     audioGateway.unlock();
@@ -265,8 +374,8 @@ function renderHome(): void {
   ).join('');
 
   const filteredGames =
-    activeFilter === 'adhd'
-      ? ADHD_GAME_IDS.map((id) => GAMES[id])
+    activeFilter === 'focus'
+      ? FOCUS_GAME_IDS.map((id) => GAMES[id])
       : Object.values(GAMES).filter((g) => g.ageTier === activeFilter);
   const cardsHtml = filteredGames
     .map(
@@ -341,22 +450,31 @@ function renderHome(): void {
 
     <section class="search-row">
       <input type="search" id="input-game-search" class="nickname-input" style="width:100%;max-width:340px;"
-        placeholder="🔍 搜尋 50 款遊戲名稱或訓練目標..." aria-label="搜尋遊戲" />
+        placeholder="🔍 搜尋 51 款遊戲名稱或訓練目標..." aria-label="搜尋遊戲" />
     </section>
 
     <section class="game-grid" id="home-game-grid">${cardsHtml}</section>
 
     <section class="card">
-      <h3 style="margin:0;">🏅 實驗室里程碑徽章（已解鎖 ${earnedSet.size} / ${MILESTONE_BADGES.length}）</h3>
+      <h3 style="margin:0;">🏅 實驗室里程碑圖鑑徽章（已解鎖 ${earnedSet.size} / ${MILESTONE_BADGES.length}）</h3>
       <div class="badges-grid">${badgesHtml}</div>
     </section>
 
     <section class="info-banner">
-      <p><strong>設計原則：</strong>採用 Okabe-Ito 色覺友善配色、視覺進度條與程序化唯一解生成，無抽卡、無倒數焦慮、無個人資料收集。</p>
+      <p><strong>設計原則：</strong>採用 Okabe-Ito 色覺友善配色、低彩度暖米白護眼底色、視覺進度條與程序化唯一解生成，無抽卡、無斷簽懲罰、無個人資料收集。</p>
+    </section>
+
+    <section class="home-rating-strip" aria-label="遊戲分級與溫馨提醒">
+      <img src="./rating-0plus.svg" width="48" height="48" alt="普遍級 0+" class="rating-icon" />
+      <p style="margin:0;font-size:0.88rem;">
+        <strong>普遍級（0+）</strong>・注意使用時間、避免沉迷、遊戲虛擬情節請勿模仿。請落實「規律用眼 3010」與保持距離至少 45 公分。
+      </p>
     </section>
   `;
 
   appEl.appendChild(main);
+  appEl.appendChild(createSiteFooter(resetAllAndGoHome));
+  syncEyeRestUi();
 
   const bindLaunchButtons = () => {
     main.querySelectorAll<HTMLButtonElement>('.launch-btn').forEach((btn) => {
@@ -424,7 +542,7 @@ function renderHome(): void {
     btn.addEventListener('click', () => {
       const val = btn.dataset.tier as HomeFilter;
       activeFilter = val;
-      if (val !== 'adhd') {
+      if (val !== 'focus') {
         prefs.ageTier = val;
         savePrefs(prefs);
       }
@@ -465,6 +583,8 @@ function launchGame(gameId: GameId, seed: number, level: number, showTutorial: b
 
   appEl.appendChild(toolbar);
   appEl.appendChild(stageHost);
+  appEl.appendChild(createSiteFooter(resetAllAndGoHome));
+  syncEyeRestUi();
 
   toolbar.querySelector('#btn-back-home')?.addEventListener('click', () => {
     renderHome();
@@ -501,20 +621,25 @@ function launchGame(gameId: GameId, seed: number, level: number, showTutorial: b
       void saveSession(record);
       prefs.levels[summary.gameId] = summary.level;
       savePrefs(prefs);
-      const { newlyUnlocked } = recordSessionEngagement(summary);
-      renderSessionSummary(stageHost, game, record, newlyUnlocked);
+      const pbResult = summary.pbSummary ? updatePersonalBest(summary.pbSummary, record.timestamp) : null;
+      const { newlyUnlocked } = recordSessionEngagement(
+        summary,
+        getTodayKey(),
+        Boolean(pbResult?.isNewBest),
+      );
+      renderSessionSummary(stageHost, game, record, newlyUnlocked, pbResult);
     },
   });
 }
 
 function getKidHeadline(asi: number, accuracy: number): { emoji: string; title: string; msg: string } {
   if (asi >= 85 && accuracy >= 0.9) {
-    return { emoji: '🌟', title: '太穩了！專注力像雷射一樣！', msg: '你的節奏非常穩定，而且幾乎沒有失誤！' };
+    return { emoji: '🌟', title: '太穩了！節奏非常一致！', msg: '你的節奏非常穩定，而且幾乎沒有失誤！' };
   }
   if (accuracy >= 0.75) {
-    return { emoji: '👏', title: '表現很棒！完成這次挑戰！', msg: '穩穩地思考、不急著亂按，大腦越來越靈活了！' };
+    return { emoji: '👏', title: '表現很棒！完成這次挑戰！', msg: '穩穩地思考、不急著亂按，越來越熟練了！' };
   }
-  return { emoji: '💪', title: '勇敢完成練習！', msg: '每一次思考都是大腦在長肌肉，再試一次會更順手喔！' };
+  return { emoji: '💪', title: '勇敢完成練習！', msg: '每一次思考都是很棒的練習，再試一次會更順手喔！' };
 }
 
 function renderSessionSummary(
@@ -522,10 +647,31 @@ function renderSessionSummary(
   game: GameModule,
   record: SessionRecord,
   newlyUnlocked: BadgeDef[],
+  pbResult: PersonalBestUpdateResult | null = null,
 ): void {
   unmountCurrent();
   const kid = getKidHeadline(record.metrics.asi, record.metrics.accuracy);
   const namePrefix = prefs.nickname ? `${escapeHtml(prefs.nickname)}，` : '';
+
+  const pbBannerHtml =
+    pbResult && record.pbSummary
+      ? pbResult.isNewBest
+        ? `<div class="pb-banner">📈 突破本機個人最佳紀錄！${escapeHtml(record.pbSummary.label)}：${pbResult.current}${escapeHtml(record.pbSummary.unit)}${pbResult.previous !== null ? `（先前：${pbResult.previous}${escapeHtml(record.pbSummary.unit)}）` : ''}</div>`
+        : `<div class="muted" style="font-size:0.88rem;">本機個人最佳紀錄（${escapeHtml(record.pbSummary.label)}）：<strong>${pbResult.current}${escapeHtml(record.pbSummary.unit)}</strong></div>`
+      : '';
+
+  const extraMetricsHtml =
+    record.extraMetrics && record.extraMetrics.length > 0
+      ? `<div class="extra-metrics-row">${record.extraMetrics
+          .map(
+            (m) => `
+          <div class="metric-box">
+            <span class="metric-label">${escapeHtml(m.label)}</span>
+            <strong class="metric-value">${escapeHtml(m.value)}</strong>
+          </div>`,
+          )
+          .join('')}</div>`
+      : '';
 
   const newBadgeHtml =
     newlyUnlocked.length > 0
@@ -543,6 +689,7 @@ function renderSessionSummary(
       <div style="font-size:2.4rem;">${kid.emoji}</div>
       <h2 style="margin:0;">${namePrefix}${kid.title}</h2>
       <p class="muted" style="margin:0;">${kid.msg}</p>
+      ${pbBannerHtml}
       ${newBadgeHtml}
       <div class="summary-kid-bars">
         <div class="metric-box">
@@ -554,9 +701,10 @@ function renderSessionSummary(
           <strong class="metric-value">Lv.${record.level}</strong>
         </div>
       </div>
+      ${extraMetricsHtml}
 
       <details class="teacher-metrics-details">
-        <summary>師長檢視詳細認知指標（ASI / CV_RT）</summary>
+        <summary>師長檢視詳細練習指標（ASI / CV_RT）</summary>
         <div class="summary-metrics" style="margin-top:10px;">
           <div class="metric-box">
             <span class="metric-label">專注穩定度 (ASI)</span>
@@ -610,6 +758,8 @@ function openBattleLobby(): void {
   const main = document.createElement('main');
   main.className = 'home-main';
   appEl.appendChild(main);
+  appEl.appendChild(createSiteFooter(resetAllAndGoHome));
+  syncEyeRestUi();
 
   renderBattleLobby(
     main,
@@ -632,6 +782,8 @@ function startLiveBattle(p1: string, p2: string): void {
   stageHost.className = 'game-host';
   appEl.appendChild(toolbar);
   appEl.appendChild(stageHost);
+  appEl.appendChild(createSiteFooter(resetAllAndGoHome));
+  syncEyeRestUi();
 
   toolbar.querySelector('#btn-live-exit')?.addEventListener('click', openBattleLobby);
   cleanupActiveGame = mountLiveReactionBattle(
@@ -663,6 +815,8 @@ function startRelayBattle(gameId: GameId, p1: string, p2: string, seed: number):
   stageHost.className = 'game-host';
   appEl.appendChild(toolbar);
   appEl.appendChild(stageHost);
+  appEl.appendChild(createSiteFooter(resetAllAndGoHome));
+  syncEyeRestUi();
   toolbar.querySelector('#btn-relay-exit')?.addEventListener('click', openBattleLobby);
 
   cleanupActiveGame = game.mount(stageHost, {
@@ -716,10 +870,12 @@ function openDashboard(): void {
   const main = document.createElement('main');
   main.className = 'home-main';
   appEl.appendChild(main);
+  appEl.appendChild(createSiteFooter(resetAllAndGoHome));
+  syncEyeRestUi();
   const gameTitles = Object.fromEntries(
     Object.values(GAMES).map((g) => [g.id, g.title]),
   ) as Record<string, string>;
-  void renderDashboard(main, renderHome, gameTitles);
+  void renderDashboard(main, renderHome, gameTitles, resetAllAndGoHome);
 }
 
 // Boot: check if launched via classroom URL seed or async friend challenge
@@ -740,6 +896,8 @@ if (urlParams.game) {
     stageHost.className = 'game-host';
     appEl.appendChild(banner);
     appEl.appendChild(stageHost);
+    appEl.appendChild(createSiteFooter(resetAllAndGoHome));
+    syncEyeRestUi();
 
     cleanupActiveGame = game.mount(stageHost, {
       seed: targetSeed,

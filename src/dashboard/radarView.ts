@@ -1,7 +1,10 @@
 import { CognitiveAxis, SessionRecord } from '../engine/types';
-import { getAllSessions, clearAllSessions } from '../storage/db';
+import { getAllSessions } from '../storage/db';
+import { clearAllLocalData } from '../storage/clearAll';
 import { exportSessionsJson, importSessionsJson } from '../storage/jsonBackup';
+import { loadPersonalBests } from '../storage/personalBest';
 import { loadPrefs } from '../storage/prefs';
+import { showConfirmDialog } from '../ui/components/ConfirmDialog';
 import { escapeHtml } from '../ui/escapeHtml';
 
 const AXES: { key: CognitiveAxis; label: string }[] = [
@@ -117,15 +120,15 @@ function renderTrendSvg(sessions: SessionRecord[]): string {
     <svg viewBox="0 0 ${w} ${h}" class="trend-svg" aria-label="ASI 與正確率趨勢折線圖">
       <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + innerH}" stroke="#CBD5E1" stroke-width="1"/>
       <line x1="${padL}" y1="${padT + innerH}" x2="${padL + innerW}" y2="${padT + innerH}" stroke="#CBD5E1" stroke-width="1"/>
-      <text x="4" y="${padT + 4}" font-size="10" fill="#64748B">100</text>
-      <text x="10" y="${padT + innerH}" font-size="10" fill="#64748B">0</text>
-      <polyline points="${accPts}" fill="none" stroke="#009E73" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="4" y="${padT + 4}" font-size="10" fill="#475569">100</text>
+      <text x="10" y="${padT + innerH}" font-size="10" fill="#475569">0</text>
+      <polyline points="${accPts}" fill="none" stroke="#007A59" stroke-width="2" stroke-dasharray="4 3"/>
       <polyline points="${asiPts}" fill="none" stroke="#0072B2" stroke-width="2.5"/>
       ${dots}
     </svg>
     <div style="display:flex;gap:14px;justify-content:center;font-size:0.8rem;">
       <span style="color:#0072B2;font-weight:600;">● 專注穩定度 (ASI)</span>
-      <span style="color:#009E73;font-weight:600;">┈ 正確率 (%)</span>
+      <span style="color:#007A59;font-weight:600;">┈ 正確率 (%)</span>
     </div>
   `;
 }
@@ -134,11 +137,28 @@ export async function renderDashboard(
   container: HTMLElement,
   onBack: () => void,
   gameTitles?: Readonly<Record<string, string>>,
+  onResetAll?: () => void,
 ): Promise<void> {
   const sessions = await getAllSessions();
   const sorted = [...sessions].sort((a, b) => b.timestamp - a.timestamp);
   const chronological = [...sessions].sort((a, b) => a.timestamp - b.timestamp);
   const averages = computeRadarAverages(sorted);
+  const pbMap = loadPersonalBests();
+  const pbEntries = Object.values(pbMap).sort((a, b) => b.updatedAt - a.updatedAt);
+
+  const pbHtml =
+    pbEntries.length === 0
+      ? '<p class="muted">尚無專項個人最佳紀錄（完成舒爾特、Stroop 或 N-Back 後自動記錄於本機，只與自己比對）。</p>'
+      : `<div class="pb-grid">${pbEntries
+          .map(
+            (e) => `
+          <div class="pb-card">
+            <span class="pb-label">${escapeHtml(e.label)}</span>
+            <strong class="pb-val">${e.value}${escapeHtml(e.unit)}</strong>
+            <span class="muted" style="font-size:0.75rem;">更新：${new Date(e.updatedAt).toLocaleDateString('zh-TW')}</span>
+          </div>`,
+          )
+          .join('')}</div>`;
 
   const recentRows = sorted.slice(0, 10)
     .map((s) => {
@@ -170,7 +190,7 @@ export async function renderDashboard(
       <div class="dashboard-header">
         <div>
           <h2>${displayOwner}師長本地學習儀表板</h2>
-          <p class="muted">所有資料僅儲存於本機 IndexedDB，零個資、零雲端傳輸。</p>
+          <p class="muted">所有資料僅儲存於本機 IndexedDB 與 localStorage，零個資、零雲端傳輸。</p>
         </div>
         <button type="button" class="btn btn-outline" id="dash-back">返回遊戲</button>
       </div>
@@ -186,17 +206,22 @@ export async function renderDashboard(
         </div>
         <div class="card">
           <h3>單機資料備份與管理</h3>
-          <p class="muted">支援將學習紀錄匯出為 JSON 檔，於其他裝置或平板匯入檢視。</p>
+          <p class="muted">支援將學習紀錄、徽章與個人最佳紀錄匯出為 JSON 檔，於其他裝置匯入檢視。</p>
           <div class="backup-actions">
             <button type="button" class="btn btn-primary" id="btn-export">匯出 JSON 紀錄</button>
             <label class="btn btn-outline file-label">
               匯入 JSON 紀錄
               <input type="file" id="input-import" accept="application/json" hidden />
             </label>
-            <button type="button" class="btn btn-outline" id="btn-clear">清除本機紀錄</button>
+            <button type="button" class="btn btn-danger" id="btn-clear">一鍵清除所有本機紀錄</button>
           </div>
           <p class="status-msg" id="dash-status"></p>
         </div>
+      </div>
+
+      <div class="card">
+        <h3>自我進步與個人最佳紀錄（只與自己比對）</h3>
+        ${pbHtml}
       </div>
 
       <div class="card">
@@ -238,7 +263,7 @@ export async function renderDashboard(
     a.download = `kid-logic-lab-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    statusEl.textContent = '已匯出 JSON 學習紀錄檔（含徽章與階梯進度）。';
+    statusEl.textContent = '已匯出 JSON 學習紀錄檔（含徽章、階梯進度與個人最佳紀錄）。';
   });
 
   container.querySelector('#input-import')?.addEventListener('change', async (e) => {
@@ -249,15 +274,25 @@ export async function renderDashboard(
       const text = await file.text();
       const count = await importSessionsJson(text);
       statusEl.textContent = `成功匯入 ${count} 筆紀錄，重新整理畫面...`;
-      await renderDashboard(container, onBack);
+      await renderDashboard(container, onBack, gameTitles, onResetAll);
     } catch (err) {
       statusEl.textContent = err instanceof Error ? err.message : '匯入失敗';
     }
   });
 
   container.querySelector('#btn-clear')?.addEventListener('click', async () => {
-    if (!window.confirm('確定要清除所有本機學習紀錄嗎？建議先匯出 JSON 備份。')) return;
-    await clearAllSessions();
-    await renderDashboard(container, onBack);
+    const confirmed = await showConfirmDialog({
+      title: '清除所有本機紀錄？',
+      message: '此操作將徹底刪除本裝置上儲存的學習紀錄（IndexedDB）、暱稱、徽章、個人最佳紀錄、護眼計時與偏好設定（localStorage），建議先匯出 JSON 備份。',
+      confirmLabel: '確定全部清除',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    await clearAllLocalData();
+    if (onResetAll) {
+      onResetAll();
+    } else {
+      await renderDashboard(container, onBack, gameTitles);
+    }
   });
 }
