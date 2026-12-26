@@ -113,6 +113,21 @@ body {
   border-color: var(--border);
 }
 
+.btn:disabled {
+  cursor: default;
+  opacity: 0.68;
+}
+
+.btn[aria-current='page'],
+.btn[aria-current='page']:disabled {
+  opacity: 1;
+  background: #E0F2FE;
+  border-color: var(--primary);
+  color: #004A75;
+  font-weight: 700;
+  cursor: default;
+}
+
 .home-main {
   max-width: 960px;
   width: 100%;
@@ -1996,16 +2011,6 @@ dialog.app-dialog::backdrop {
   flex-wrap: wrap;
   justify-content: center;
   margin-top: 8px;
-}
-
-.home-rating-strip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 16px;
 }
 
 .rating-icon {

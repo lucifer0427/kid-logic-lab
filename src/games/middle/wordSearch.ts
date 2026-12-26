@@ -80,11 +80,12 @@ export function buildWordSearchBoard(seed: number, size = 5): WordSearchBoard {
     }
   }
 
-  // Deterministic non-overlapping horizontal fallback (3 words max on 5x5 grid)
+  // Deterministic non-overlapping horizontal fallback (collision-free whenever targets.length <= size)
   const placed: (string | null)[] = new Array<string | null>(size * size).fill(null);
   const targetCoords = new Map<string, number[]>();
+  const spacing = targets.length > 0 && (targets.length - 1) * 2 < size ? 2 : 1;
   targets.forEach((word, wordIdx) => {
-    const row = Math.min(size - 1, wordIdx * 2);
+    const row = wordIdx * spacing;
     const coords: number[] = [];
     for (let k = 0; k < word.length; k++) {
       const idx = row * size + k;

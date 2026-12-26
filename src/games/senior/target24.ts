@@ -33,6 +33,37 @@ export function formatTarget24Display(raw: string): string {
   return raw.replace(/\+/g, '＋').replace(/-/g, '−').replace(/\*/g, '×').replace(/\//g, '÷');
 }
 
+export interface Target24Token {
+  text: string;
+  numIdx?: number;
+}
+
+/** Returns true if any two number card tokens appear consecutively without an operator between them. */
+export function hasAdjacentNumberTokens(tokens: readonly Target24Token[]): boolean {
+  for (let i = 1; i < tokens.length; i++) {
+    if (typeof tokens[i - 1].numIdx === 'number' && typeof tokens[i].numIdx === 'number') {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Deterministically selects round sets per (seed, level).
+ * Lv.1 returns integer-only sets; Lv.2 guarantees at least 1 fraction-division set.
+ */
+export function pickTarget24Rounds(seed: number, level: 1 | 2, count = TOTAL_ROUNDS): number[][] {
+  const levelRng = new SeededRng(seed + level * 997);
+  if (level === 1) {
+    return levelRng.shuffle([...TARGET_24_INTEGER_SETS]).slice(0, count);
+  }
+  const fracShuffled = levelRng.shuffle([...TARGET_24_FRACTION_SETS]);
+  const guaranteedFrac = fracShuffled[0];
+  const remainingPool = [...TARGET_24_INTEGER_SETS, ...fracShuffled.slice(1)];
+  const rest = levelRng.shuffle(remainingPool).slice(0, Math.max(0, count - 1));
+  return levelRng.shuffle([guaranteedFrac, ...rest]);
+}
+
 /** Safe recursive-descent arithmetic evaluator (no eval/Function) */
 export function evaluateArithmeticExpr(expr: string): number | null {
   const tokens = expr.match(/\d+|[+\-*/()]/g);
@@ -89,14 +120,12 @@ export const target24Game: GameModule = {
   primaryAxis: 'strategicPlanning',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {
-    const rng = new SeededRng(config.seed);
     let level: 1 | 2 = config.level >= 2 ? 2 : 1;
-    let pool: readonly number[][] = level === 1 ? TARGET_24_INTEGER_SETS : TARGET_24_SETS;
-    let pickedIndices = rng.shuffle(Array.from({ length: pool.length }, (_, i) => i)).slice(0, TOTAL_ROUNDS);
+    let roundSets: number[][] = pickTarget24Rounds(config.seed, level, TOTAL_ROUNDS);
     let round = 0;
     let nums: number[] = [];
     let usedMask: boolean[] = [];
-    let exprTokens: { text: string; numIdx?: number }[] = [];
+    let exprTokens: Target24Token[] = [];
     let trials: TrialRecord[] = [];
     let roundStartMs = performance.now();
     let nextTimerId: number | null = null;
@@ -151,8 +180,7 @@ export const target24Game: GameModule = {
           if (nextTimerId !== null) window.clearTimeout(nextTimerId);
           wrapper.querySelector('.tutorial-overlay')?.remove();
           level = nextLv;
-          pool = level === 1 ? TARGET_24_INTEGER_SETS : TARGET_24_SETS;
-          pickedIndices = rng.shuffle(Array.from({ length: pool.length }, (_, i) => i)).slice(0, TOTAL_ROUNDS);
+          roundSets = pickTarget24Rounds(config.seed, level, TOTAL_ROUNDS);
           round = 0;
           trials = [];
           statusLine.textContent = '';
@@ -183,7 +211,7 @@ export const target24Game: GameModule = {
       }
 
       visualTimer.setProgress(round / TOTAL_ROUNDS);
-      nums = [...pool[pickedIndices[round]]];
+      nums = [...roundSets[round]];
       usedMask = [false, false, false, false];
       exprTokens = [];
       transitioning = false;
@@ -205,7 +233,8 @@ export const target24Game: GameModule = {
 
       const rawExpr = exprTokens.map((t) => t.text).join(' ');
       const displayExpr = formatTarget24Display(rawExpr);
-      const previewVal = rawExpr ? evaluateArithmeticExpr(rawExpr) : null;
+      const previewVal =
+        rawExpr && !hasAdjacentNumberTokens(exprTokens) ? evaluateArithmeticExpr(rawExpr) : null;
       exprDisplay.innerHTML = `
         <div class="t24-expr">${displayExpr || '請依序點選數字與運算符號'}</div>
         <div class="t24-preview">${previewVal !== null ? `＝ ${Math.round(previewVal * 1000) / 1000}` : ''}</div>
@@ -227,6 +256,12 @@ export const target24Game: GameModule = {
           audioGateway.unlock();
           const idx = Number(btn.dataset.idx);
           if (usedMask[idx]) return;
+          const prev = exprTokens[exprTokens.length - 1];
+          if (prev && typeof prev.numIdx === 'number') {
+            audioGateway.playTone('gentle');
+            statusLine.textContent = '兩個數字之間要先放運算符號喔！';
+            return;
+          }
           usedMask[idx] = true;
           exprTokens.push({ text: String(nums[idx]), numIdx: idx });
           audioGateway.playPentatonic(idx);
@@ -265,6 +300,11 @@ export const target24Game: GameModule = {
         if (exprTokens.length === 0) {
           audioGateway.playTone('gentle');
           statusLine.textContent = '請先點選上方的數字卡與運算符號喔！';
+          return;
+        }
+        if (hasAdjacentNumberTokens(exprTokens)) {
+          audioGateway.playTone('gentle');
+          statusLine.textContent = '兩個數字之間要先放運算符號喔！';
           return;
         }
         if (!usedMask.every(Boolean)) {

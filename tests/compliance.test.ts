@@ -27,6 +27,8 @@ import {
   TARGET_24_TUTORIAL_EXAMPLE,
   evaluateArithmeticExpr,
   formatTarget24Display,
+  hasAdjacentNumberTokens,
+  pickTarget24Rounds,
 } from '../src/games/senior/target24';
 import { GateKind, evalLogicCircuit, pickInitialLogicState } from '../src/games/senior/logicGate';
 import { CIPHER_PLAIN_WORDS } from '../src/games/senior/cipherBreak';
@@ -426,15 +428,54 @@ describe('QA Regression Checks (2026-12-26)', () => {
     }
   });
 
-  it('buildWordSearchBoard preserves all target words intact across 100 seeds', () => {
-    for (let seed = 1; seed <= 100; seed++) {
-      const board = buildWordSearchBoard(seed, 5);
-      expect(board.targets).toHaveLength(3);
-      for (const word of board.targets) {
-        const coords = board.targetCoords.get(word);
-        expect(coords).toBeDefined();
-        expect(coords!.map((idx) => board.grid[idx]).join('')).toBe(word);
+  it('buildWordSearchBoard preserves all target words intact across 100 seeds (5x5 and 4x4)', () => {
+    for (const size of [5, 4]) {
+      for (let seed = 1; seed <= 100; seed++) {
+        const board = buildWordSearchBoard(seed, size);
+        expect(board.targets).toHaveLength(3);
+        for (const word of board.targets) {
+          const coords = board.targetCoords.get(word);
+          expect(coords).toBeDefined();
+          expect(coords!.map((idx) => board.grid[idx]).join('')).toBe(word);
+        }
       }
+    }
+  });
+
+  it('hasAdjacentNumberTokens blocks consecutive number cards without an operator', () => {
+    expect(hasAdjacentNumberTokens([{ text: '1', numIdx: 0 }, { text: '2', numIdx: 1 }])).toBe(true);
+    expect(
+      hasAdjacentNumberTokens([
+        { text: '1', numIdx: 0 },
+        { text: '+' },
+        { text: '2', numIdx: 1 },
+      ]),
+    ).toBe(false);
+    expect(
+      hasAdjacentNumberTokens([
+        { text: '1', numIdx: 0 },
+        { text: '+' },
+        { text: '(' },
+        { text: '2', numIdx: 1 },
+        { text: ')' },
+      ]),
+    ).toBe(false);
+  });
+
+  it('pickTarget24Rounds is deterministic per (seed, level) and guarantees a fraction puzzle on Lv.2', () => {
+    const fracKeys = new Set(TARGET_24_FRACTION_SETS.map((s) => s.join(',')));
+    const intKeys = new Set(TARGET_24_INTEGER_SETS.map((s) => s.join(',')));
+
+    for (let seed = 1; seed <= 50; seed++) {
+      const lv1 = pickTarget24Rounds(seed, 1, 3);
+      expect(lv1).toHaveLength(3);
+      expect(lv1.every((s) => intKeys.has(s.join(',')))).toBe(true);
+      expect(pickTarget24Rounds(seed, 1, 3)).toEqual(lv1);
+
+      const lv2 = pickTarget24Rounds(seed, 2, 3);
+      expect(lv2).toHaveLength(3);
+      expect(lv2.some((s) => fracKeys.has(s.join(',')))).toBe(true);
+      expect(pickTarget24Rounds(seed, 2, 3)).toEqual(lv2);
     }
   });
 });
