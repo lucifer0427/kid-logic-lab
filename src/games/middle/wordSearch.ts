@@ -16,61 +16,83 @@ export interface WordSearchBoard {
 
 export function buildWordSearchBoard(seed: number, size = 5): WordSearchBoard {
   const rng = new SeededRng(seed);
-  const placed: (string | null)[] = new Array<string | null>(size * size).fill(null);
   const targets = rng.shuffle([...WORDS]).slice(0, 3);
-  const targetCoords = new Map<string, number[]>();
 
-  // Place each target either horizontally or vertically (allowing matching-letter intersections only)
-  targets.forEach((word, wordIdx) => {
-    const preferVertical = wordIdx === 1 ? true : rng.next() < 0.5;
-    const orientations: boolean[] = [preferVertical, !preferVertical];
-    let didPlace = false;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const placed: (string | null)[] = new Array<string | null>(size * size).fill(null);
+    const targetCoords = new Map<string, number[]>();
+    const order = attempt === 0 ? targets : rng.shuffle([...targets]);
+    let allPlaced = true;
 
-    for (const vertical of orientations) {
-      const candidates: number[][] = [];
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (vertical && r + word.length > size) continue;
-          if (!vertical && c + word.length > size) continue;
-          const coords: number[] = [];
-          let ok = true;
-          for (let k = 0; k < word.length; k++) {
-            const idx = (vertical ? r + k : r) * size + (vertical ? c : c + k);
-            const existing = placed[idx];
-            if (existing !== null && existing !== word[k]) {
-              ok = false;
-              break;
+    for (let wordIdx = 0; wordIdx < order.length; wordIdx++) {
+      const word = order[wordIdx];
+      const preferVertical = wordIdx === 1 ? true : rng.next() < 0.5;
+      const orientations: boolean[] = [preferVertical, !preferVertical];
+      let didPlace = false;
+
+      for (const vertical of orientations) {
+        const candidates: number[][] = [];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (vertical && r + word.length > size) continue;
+            if (!vertical && c + word.length > size) continue;
+            const coords: number[] = [];
+            let ok = true;
+            for (let k = 0; k < word.length; k++) {
+              const idx = (vertical ? r + k : r) * size + (vertical ? c : c + k);
+              const existing = placed[idx];
+              if (existing !== null && existing !== word[k]) {
+                ok = false;
+                break;
+              }
+              coords.push(idx);
             }
-            coords.push(idx);
+            if (ok) candidates.push(coords);
           }
-          if (ok) candidates.push(coords);
+        }
+
+        if (candidates.length > 0) {
+          const chosen = candidates[rng.int(0, candidates.length - 1)];
+          chosen.forEach((idx, k) => {
+            placed[idx] = word[k];
+          });
+          targetCoords.set(word, chosen);
+          didPlace = true;
+          break;
         }
       }
 
-      if (candidates.length > 0) {
-        const chosen = candidates[rng.int(0, candidates.length - 1)];
-        chosen.forEach((idx, k) => {
-          placed[idx] = word[k];
-        });
-        targetCoords.set(word, chosen);
-        didPlace = true;
+      if (!didPlace) {
+        allPlaced = false;
         break;
       }
     }
 
-    if (!didPlace) {
-      // Fallback: place on an unused row horizontally
-      const fallbackRow = wordIdx % size;
-      const coords: number[] = [];
-      for (let k = 0; k < word.length; k++) {
-        const idx = fallbackRow * size + k;
-        placed[idx] = word[k];
-        coords.push(idx);
-      }
-      targetCoords.set(word, coords);
+    if (
+      allPlaced &&
+      targets.every((w) => {
+        const coords = targetCoords.get(w);
+        return Boolean(coords && coords.length === w.length && coords.every((idx, k) => placed[idx] === w[k]));
+      })
+    ) {
+      const grid = placed.map((ch) => ch ?? String.fromCharCode(65 + rng.int(0, 25)));
+      return { size, grid, targets, targetCoords };
     }
-  });
+  }
 
+  // Deterministic non-overlapping horizontal fallback (3 words max on 5x5 grid)
+  const placed: (string | null)[] = new Array<string | null>(size * size).fill(null);
+  const targetCoords = new Map<string, number[]>();
+  targets.forEach((word, wordIdx) => {
+    const row = Math.min(size - 1, wordIdx * 2);
+    const coords: number[] = [];
+    for (let k = 0; k < word.length; k++) {
+      const idx = row * size + k;
+      placed[idx] = word[k];
+      coords.push(idx);
+    }
+    targetCoords.set(word, coords);
+  });
   const grid = placed.map((ch) => ch ?? String.fromCharCode(65 + rng.int(0, 25)));
   return { size, grid, targets, targetCoords };
 }

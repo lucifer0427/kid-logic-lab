@@ -125,7 +125,7 @@ export const cipherBreakGame: GameModule = {
     }
 
     if (config.showTutorial) {
-      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">例如規則是 +1 時，密文 B 往前退 1 格就是 A！</div>`;
+      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">例如規則是 <span class="nowrap">+1</span> 時，<span class="nowrap">密文 B 往前退 1 格就是 A！</span></div>`;
       const overlay = createTutorialOverlay('依照位移規則反推原本的英文單字', svg, () => {
         audioGateway.unlock();
         nextRound();

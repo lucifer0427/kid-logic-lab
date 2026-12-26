@@ -12,7 +12,7 @@ import { evaluatePersonalBest } from '../src/storage/personalBest';
 import { clearAllLocalData } from '../src/storage/clearAll';
 import { buildSchulteSequence, computeSchulteAdjustedTime } from '../src/games/junior/schulte';
 import { computeGoNoGoBreakdown, getGoNoGoConfig } from '../src/games/junior/goNoGo';
-import { STROOP_COLORS, computeStroopStats } from '../src/games/middle/stroop';
+import { STROOP_COLORS, computeStroopStats, renderStroopSymbolSvg } from '../src/games/middle/stroop';
 import { evaluateAdaptiveN } from '../src/games/senior/nback';
 import {
   importSessionsJson,
@@ -21,13 +21,18 @@ import {
   sanitizePrefs,
 } from '../src/storage/jsonBackup';
 import {
+  TARGET_24_FRACTION_SETS,
+  TARGET_24_INTEGER_SETS,
   TARGET_24_SETS,
   TARGET_24_TUTORIAL_EXAMPLE,
   evaluateArithmeticExpr,
+  formatTarget24Display,
 } from '../src/games/senior/target24';
 import { GateKind, evalLogicCircuit, pickInitialLogicState } from '../src/games/senior/logicGate';
 import { CIPHER_PLAIN_WORDS } from '../src/games/senior/cipherBreak';
 import { generateAdultGateChallenge } from '../src/ui/components/AdultGateModal';
+import { VERIFIED_FUTOSHIKI } from '../src/games/senior/futoshiki';
+import { buildWordSearchBoard } from '../src/games/middle/wordSearch';
 
 describe('Eye-Rest 3010 State Machine', () => {
   it('triggers stretch hint at 15 min, rest lock at 30 min, and resets after break or new day', () => {
@@ -363,6 +368,73 @@ describe('QA Regression Checks (2026-12-26)', () => {
     for (const set of TARGET_24_SETS) {
       expect(set).toHaveLength(4);
       expect(canMake24(set.map((n) => [n, 1] as Frac))).toBe(true);
+    }
+  });
+
+  it('Stroop renders crisp inline SVG shapes for all 5 dual-coding symbols', () => {
+    for (const item of STROOP_COLORS) {
+      const svg = renderStroopSymbolSvg(item.symbol);
+      expect(svg).toContain('<svg');
+      expect(svg).toContain('aria-hidden="true"');
+    }
+    expect(renderStroopSymbolSvg('pentagon')).toContain('<polygon');
+  });
+
+  it('target24 formats display operators and cleanly tiers integer vs fraction sets', () => {
+    expect(formatTarget24Display('(5 - 1 / 5) * 5 + 4')).toBe('(5 − 1 ÷ 5) × 5 ＋ 4');
+    expect(TARGET_24_INTEGER_SETS.length + TARGET_24_FRACTION_SETS.length).toBe(TARGET_24_SETS.length);
+  });
+
+  it('every puzzle in VERIFIED_FUTOSHIKI has exactly 1 unique solution matching solution', () => {
+    for (const puzzle of VERIFIED_FUTOSHIKI) {
+      const g = [...puzzle.given];
+      const found: number[][] = [];
+      const isOk = (idx: number, val: number): boolean => {
+        const r = Math.floor(idx / 4);
+        const c = idx % 4;
+        for (let i = 0; i < 4; i++) {
+          if (r * 4 + i !== idx && g[r * 4 + i] === val) return false;
+          if (i * 4 + c !== idx && g[i * 4 + c] === val) return false;
+        }
+        for (const gt of puzzle.greaterThans) {
+          if (gt.a === idx && g[gt.b] !== 0 && val <= g[gt.b]) return false;
+          if (gt.b === idx && g[gt.a] !== 0 && g[gt.a] <= val) return false;
+        }
+        return true;
+      };
+      const dfs = (k: number): void => {
+        if (found.length > 1) return;
+        if (k === 16) {
+          found.push([...g]);
+          return;
+        }
+        if (g[k] !== 0) {
+          dfs(k + 1);
+          return;
+        }
+        for (let v = 1; v <= 4; v++) {
+          if (isOk(k, v)) {
+            g[k] = v;
+            dfs(k + 1);
+            g[k] = 0;
+          }
+        }
+      };
+      dfs(0);
+      expect(found).toHaveLength(1);
+      expect(found[0]).toEqual(puzzle.solution);
+    }
+  });
+
+  it('buildWordSearchBoard preserves all target words intact across 100 seeds', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const board = buildWordSearchBoard(seed, 5);
+      expect(board.targets).toHaveLength(3);
+      for (const word of board.targets) {
+        const coords = board.targetCoords.get(word);
+        expect(coords).toBeDefined();
+        expect(coords!.map((idx) => board.grid[idx]).join('')).toBe(word);
+      }
     }
   });
 });

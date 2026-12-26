@@ -285,16 +285,8 @@ function renderShellHeader(activeView: 'home' | 'game' | 'dashboard' | 'battle')
       <button type="button" class="btn btn-outline" id="btn-mute" aria-pressed="${prefs.muted}">
         ${prefs.muted ? '🔇 靜音中' : '🔊 音效開'}
       </button>
-      ${
-        activeView !== 'battle'
-          ? '<button type="button" class="btn btn-outline" id="btn-battle">⚔️ 雙人對戰</button>'
-          : ''
-      }
-      ${
-        activeView !== 'dashboard'
-          ? '<button type="button" class="btn btn-outline" id="btn-dashboard">師長儀表板</button>'
-          : ''
-      }
+      <button type="button" class="btn btn-outline" id="btn-battle" ${activeView === 'battle' ? 'disabled aria-current="page"' : ''}>⚔️ 雙人對戰</button>
+      <button type="button" class="btn btn-outline" id="btn-dashboard" ${activeView === 'dashboard' ? 'disabled aria-current="page"' : ''}>師長儀表板</button>
     </div>
   `;
 
@@ -468,13 +460,6 @@ function renderHome(): void {
 
     <section class="info-banner">
       <p><strong>設計原則：</strong>採用 Okabe-Ito 色覺友善配色、低彩度暖米白護眼底色、視覺進度條與程序化唯一解生成，無抽卡、無斷簽懲罰、無個人資料收集。</p>
-    </section>
-
-    <section class="home-rating-strip" aria-label="遊戲分級與溫馨提醒">
-      <img src="./rating-0plus.svg" width="48" height="48" alt="普遍級 0+" class="rating-icon" />
-      <p style="margin:0;font-size:0.88rem;">
-        <strong>普遍級（0+）</strong>・注意使用時間、避免沉迷、遊戲虛擬情節請勿模仿。請落實「規律用眼 3010」與保持距離至少 45 公分。
-      </p>
     </section>
   `;
 
@@ -736,6 +721,7 @@ function renderSessionSummary(
     'schulte',
     'hanoi',
     'flankerFish',
+    'target24',
   ]);
   const levelNote =
     game.id === 'blockMaze'

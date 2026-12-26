@@ -5,21 +5,33 @@ import { VisualTimer } from '../../ui/components/VisualTimer';
 import { createTutorialOverlay } from '../../ui/components/TutorialOverlay';
 import { computeSessionMetrics } from '../../telemetry/asiCalculator';
 
-// Curated 4-number sets guaranteed to make 24
-export const TARGET_24_SETS: readonly number[][] = [
+// Curated 4-number sets guaranteed to make 24 — tiered into integer-only vs fraction-division sets
+export const TARGET_24_INTEGER_SETS: readonly number[][] = [
   [1, 2, 3, 4], // 1*2*3*4 = 24
-  [3, 3, 8, 8], // 8/(3-8/3) = 24
   [2, 3, 4, 6], // 4*6*(3-2) = 24
-  [1, 5, 5, 5], // (5-1/5)*5 = 24
-  [4, 4, 7, 7], // (4-4/7)*7 = 24
   [2, 2, 6, 6], // 2*6 + 2*6 = 24
-  [1, 3, 4, 6], // 6/(1-3/4) = 24
   [2, 5, 6, 8], // (6-5+2)*8 = 24
   [3, 4, 5, 6], // (5+3-4)*6 = 24
   [2, 4, 6, 8], // (8/(4-2))*6 = 24
 ];
 
+export const TARGET_24_FRACTION_SETS: readonly number[][] = [
+  [3, 3, 8, 8], // 8/(3-8/3) = 24
+  [1, 5, 5, 5], // (5-1/5)*5 = 24
+  [4, 4, 7, 7], // (4-4/7)*7 = 24
+  [1, 3, 4, 6], // 6/(1-3/4) = 24
+];
+
+export const TARGET_24_SETS: readonly number[][] = [
+  ...TARGET_24_INTEGER_SETS,
+  ...TARGET_24_FRACTION_SETS,
+];
+
 export const TARGET_24_TUTORIAL_EXAMPLE = '(5 + 3 − 4) × 6';
+
+export function formatTarget24Display(raw: string): string {
+  return raw.replace(/\+/g, '＋').replace(/-/g, '−').replace(/\*/g, '×').replace(/\//g, '÷');
+}
 
 /** Safe recursive-descent arithmetic evaluator (no eval/Function) */
 export function evaluateArithmeticExpr(expr: string): number | null {
@@ -70,7 +82,7 @@ const TOTAL_ROUNDS = 3;
 export const target24Game: GameModule = {
   id: 'target24',
   title: '目標算式 24 點',
-  subtitle: '把 4 張數字卡全部用上，搭配 ＋ − × ÷ ( ) 湊出 24！',
+  subtitle: '把 4 張數字卡全部用上，搭配 ＋ − × ÷ ( ) 湊出 24！（Lv.1 整數題／Lv.2 含分數挑戰）',
   ageTier: 'senior',
   ageLabel: '高年級 10–12 歲',
   evidenceBadge: '數感與運算優先順序（24 點）',
@@ -78,12 +90,14 @@ export const target24Game: GameModule = {
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {
     const rng = new SeededRng(config.seed);
-    const pickedIndices = rng.shuffle(Array.from({ length: TARGET_24_SETS.length }, (_, i) => i)).slice(0, TOTAL_ROUNDS);
+    let level: 1 | 2 = config.level >= 2 ? 2 : 1;
+    let pool: readonly number[][] = level === 1 ? TARGET_24_INTEGER_SETS : TARGET_24_SETS;
+    let pickedIndices = rng.shuffle(Array.from({ length: pool.length }, (_, i) => i)).slice(0, TOTAL_ROUNDS);
     let round = 0;
     let nums: number[] = [];
     let usedMask: boolean[] = [];
     let exprTokens: { text: string; numIdx?: number }[] = [];
-    const trials: TrialRecord[] = [];
+    let trials: TrialRecord[] = [];
     let roundStartMs = performance.now();
     let nextTimerId: number | null = null;
     let disposed = false;
@@ -91,6 +105,10 @@ export const target24Game: GameModule = {
     container.innerHTML = '';
     const wrapper = document.createElement('div');
     wrapper.className = 'game-stage';
+
+    const levelRow = document.createElement('div');
+    levelRow.className = 'quick-level-bar';
+    levelRow.setAttribute('aria-label', '難度快速切換');
 
     const header = document.createElement('div');
     header.className = 'stage-header';
@@ -104,6 +122,7 @@ export const target24Game: GameModule = {
     const statusLine = document.createElement('div');
     statusLine.className = 'stage-status';
 
+    wrapper.appendChild(levelRow);
     wrapper.appendChild(header);
     wrapper.appendChild(visualTimer.element);
     wrapper.appendChild(exprDisplay);
@@ -111,6 +130,37 @@ export const target24Game: GameModule = {
     wrapper.appendChild(opsHost);
     wrapper.appendChild(statusLine);
     container.appendChild(wrapper);
+
+    function renderLevelBar(): void {
+      const levels: { lv: 1 | 2; label: string }[] = [
+        { lv: 1, label: 'Lv.1 整數題' },
+        { lv: 2, label: 'Lv.2 含分數挑戰' },
+      ];
+      levelRow.innerHTML = levels
+        .map(
+          (l) => `
+          <button type="button" class="btn ${level === l.lv ? 'btn-primary' : 'btn-outline'} quick-lv-btn" data-lv="${l.lv}" aria-pressed="${level === l.lv}">
+            ${l.label}
+          </button>`,
+        )
+        .join('');
+      levelRow.querySelectorAll<HTMLButtonElement>('[data-lv]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextLv = Number(btn.dataset.lv) as 1 | 2;
+          if (nextLv === level) return;
+          if (nextTimerId !== null) window.clearTimeout(nextTimerId);
+          wrapper.querySelector('.tutorial-overlay')?.remove();
+          level = nextLv;
+          pool = level === 1 ? TARGET_24_INTEGER_SETS : TARGET_24_SETS;
+          pickedIndices = rng.shuffle(Array.from({ length: pool.length }, (_, i) => i)).slice(0, TOTAL_ROUNDS);
+          round = 0;
+          trials = [];
+          statusLine.textContent = '';
+          renderLevelBar();
+          startRound();
+        });
+      });
+    }
 
     function startRound(): void {
       if (disposed) return;
@@ -122,7 +172,7 @@ export const target24Game: GameModule = {
           gameId: 'target24',
           ageTier: 'senior',
           seed: config.seed,
-          level: config.level,
+          level,
           metrics,
           axisScores: {
             attentionStability: metrics.asi,
@@ -133,7 +183,7 @@ export const target24Game: GameModule = {
       }
 
       visualTimer.setProgress(round / TOTAL_ROUNDS);
-      nums = [...TARGET_24_SETS[pickedIndices[round]]];
+      nums = [...pool[pickedIndices[round]]];
       usedMask = [false, false, false, false];
       exprTokens = [];
       transitioning = false;
@@ -147,15 +197,17 @@ export const target24Game: GameModule = {
       if (disposed) return;
       header.innerHTML = `
         <div class="stage-meta">
+          <span class="badge">Lv.${level}（${level === 1 ? '整數題' : '含分數'}）</span>
           <span class="badge">第 ${round + 1} / ${TOTAL_ROUNDS} 題</span>
           <span class="badge">目標：24</span>
         </div>
       `;
 
-      const exprStr = exprTokens.map((t) => t.text).join(' ');
-      const previewVal = exprStr ? evaluateArithmeticExpr(exprStr.replace(/×/g, '*').replace(/÷/g, '/')) : null;
+      const rawExpr = exprTokens.map((t) => t.text).join(' ');
+      const displayExpr = formatTarget24Display(rawExpr);
+      const previewVal = rawExpr ? evaluateArithmeticExpr(rawExpr) : null;
       exprDisplay.innerHTML = `
-        <div class="t24-expr">${exprStr || '請依序點選數字與運算符號'}</div>
+        <div class="t24-expr">${displayExpr || '請依序點選數字與運算符號'}</div>
         <div class="t24-preview">${previewVal !== null ? `＝ ${Math.round(previewVal * 1000) / 1000}` : ''}</div>
       `;
 
@@ -183,10 +235,10 @@ export const target24Game: GameModule = {
       });
 
       const ops = ['+', '-', '*', '/', '(', ')'];
-      const opLabels: Record<string, string> = { '+': '＋', '-': '－', '*': '×', '/': '÷', '(': '(', ')': ')' };
+      const opLabels: Record<string, string> = { '+': '＋', '-': '−', '*': '×', '/': '÷', '(': '(', ')': ')' };
       opsHost.innerHTML = `
         ${ops.map((op) => `<button type="button" class="btn btn-outline t24-op-btn" data-op="${op}">${opLabels[op]}</button>`).join('')}
-        <button type="button" class="btn btn-outline" id="t24-back">⌫ 退回</button>
+        <button type="button" class="btn btn-outline" id="t24-back">← 退回</button>
         <button type="button" class="btn btn-primary" id="t24-check">送出 ＝ 24</button>
       `;
 
@@ -234,6 +286,8 @@ export const target24Game: GameModule = {
         }
       });
     }
+
+    renderLevelBar();
 
     if (config.showTutorial) {
       const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">獨立示範（非本關牌面）：用 [3, 4, 5, 6] 可排出 ${TARGET_24_TUTORIAL_EXAMPLE} = 24，四張牌各用一次！</div>`;

@@ -16,7 +16,7 @@ interface FutoshikiPuzzle {
   greaterThans: Inequality[]; // cell[a] > cell[b]
 }
 
-const VERIFIED_FUTOSHIKI: readonly FutoshikiPuzzle[] = [
+export const VERIFIED_FUTOSHIKI: readonly FutoshikiPuzzle[] = [
   {
     given: [
       0, 0, 0, 4,
@@ -31,9 +31,11 @@ const VERIFIED_FUTOSHIKI: readonly FutoshikiPuzzle[] = [
       1, 4, 3, 2,
     ],
     greaterThans: [
+      { a: 1, b: 0 },   // 3 > 2
       { a: 1, b: 2 },   // 3 > 1
       { a: 4, b: 0 },   // 4 > 2
       { a: 4, b: 5 },   // 4 > 1
+      { a: 7, b: 6 },   // 3 > 2
       { a: 10, b: 11 }, // 4 > 1
       { a: 13, b: 9 },  // 4 > 2
     ],

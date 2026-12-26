@@ -885,12 +885,12 @@ body {
 
 .badges-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
 }
 
 .badge-tile {
-  padding: 10px;
+  padding: 12px 10px;
   border-radius: 12px;
   border: 1px solid var(--border);
   display: flex;
@@ -916,8 +916,20 @@ body {
 }
 
 .badge-desc {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
   color: var(--muted);
+  text-wrap: balance;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.stroop-shape-svg {
+  display: inline-block;
+  vertical-align: -0.14em;
+  flex-shrink: 0;
 }
 
 .new-badges-banner {

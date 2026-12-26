@@ -10,17 +10,39 @@ export interface StroopColorItem {
   label: string;
   hex: string;
   bgTint: string;
-  symbol: string;
+  symbol: 'circle' | 'square' | 'triangle' | 'diamond' | 'pentagon';
 }
 
-// High-contrast, colorblind-conscious palette paired with geometric shape symbols
+// High-contrast, colorblind-conscious palette paired with crisp inline SVG shapes (no rare Unicode glyphs)
 export const STROOP_COLORS: readonly StroopColorItem[] = [
-  { id: 'red', label: '紅', hex: '#B91C1C', bgTint: '#FEE2E2', symbol: '●' },
-  { id: 'blue', label: '藍', hex: '#005A8D', bgTint: '#E0F2FE', symbol: '■' },
-  { id: 'green', label: '綠', hex: '#047857', bgTint: '#DCFCE7', symbol: '▲' },
-  { id: 'yellow', label: '黃', hex: '#92400E', bgTint: '#FEF3C7', symbol: '◆' },
-  { id: 'purple', label: '紫', hex: '#6D28D9', bgTint: '#EDE9FE', symbol: '⬟' },
+  { id: 'red', label: '紅', hex: '#B91C1C', bgTint: '#FEE2E2', symbol: 'circle' },
+  { id: 'blue', label: '藍', hex: '#005A8D', bgTint: '#E0F2FE', symbol: 'square' },
+  { id: 'green', label: '綠', hex: '#047857', bgTint: '#DCFCE7', symbol: 'triangle' },
+  { id: 'yellow', label: '黃', hex: '#92400E', bgTint: '#FEF3C7', symbol: 'diamond' },
+  { id: 'purple', label: '紫', hex: '#6D28D9', bgTint: '#EDE9FE', symbol: 'pentagon' },
 ] as const;
+
+export function renderStroopSymbolSvg(symbol: StroopColorItem['symbol']): string {
+  let body = '';
+  switch (symbol) {
+    case 'circle':
+      body = '<circle cx="12" cy="12" r="9" />';
+      break;
+    case 'square':
+      body = '<rect x="3.5" y="3.5" width="17" height="17" rx="2" />';
+      break;
+    case 'triangle':
+      body = '<polygon points="12,3 22,20.5 2,20.5" />';
+      break;
+    case 'diamond':
+      body = '<polygon points="12,2 22,12 12,22 2,12" />';
+      break;
+    case 'pentagon':
+      body = '<polygon points="12,2.5 21.5,9.4 17.9,20.5 6.1,20.5 2.5,9.4" />';
+      break;
+  }
+  return `<svg class="stroop-shape-svg" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">${body}</svg>`;
+}
 
 export interface StroopTrialMeta {
   congruent: boolean;
@@ -332,11 +354,11 @@ export const stroopGame: GameModule = {
             ? `<span class="rule-pill rule-color">現在規則：依【字體顏色】作答</span>`
             : `<span class="rule-pill rule-shape">現在規則：依【文字意思】作答</span>`;
 
-        // Provide dual-coded border symbol cue for ink color accessibility
+        // Provide dual-coded inline SVG shape cue for ink color accessibility
         stimHost.innerHTML = `
           <div class="stroop-word-card" style="background:${inkItem.bgTint};border-color:${inkItem.hex};">
             <span class="stroop-word" style="color:${inkItem.hex};">${wordItem.label}</span>
-            <span class="stroop-word-shape" style="color:${inkItem.hex};" aria-hidden="true">${inkItem.symbol}</span>
+            <span class="stroop-word-shape" style="color:${inkItem.hex};" aria-hidden="true">${renderStroopSymbolSvg(inkItem.symbol)}</span>
           </div>
         `;
 
@@ -345,7 +367,7 @@ export const stroopGame: GameModule = {
             (c, idx) => `
           <button type="button" class="btn btn-outline stroop-choice-btn" data-choice="${idx}"
             style="border-color:${c.hex};background:${c.bgTint};color:${c.hex};">
-            <span class="stroop-choice-sym" aria-hidden="true">${c.symbol}</span>
+            <span class="stroop-choice-sym" aria-hidden="true">${renderStroopSymbolSvg(c.symbol)}</span>
             <span>${c.label} (${idx + 1})</span>
           </button>`,
           )
@@ -368,9 +390,9 @@ export const stroopGame: GameModule = {
     if (config.showTutorial) {
       const svg = `
         <div style="display:flex;gap:12px;align-items:center;justify-content:center;font-size:1.3rem;font-weight:800;">
-          <span style="color:#005A8D;background:#E0F2FE;padding:8px 14px;border-radius:12px;border:2px solid #005A8D;">紅 ■</span>
+          <span style="color:#005A8D;background:#E0F2FE;padding:8px 14px;border-radius:12px;border:2px solid #005A8D;display:inline-flex;align-items:center;gap:6px;">紅 ${renderStroopSymbolSvg('square')}</span>
           <span>→</span>
-          <span style="color:#005A8D;">選「■ 藍」</span>
+          <span style="color:#005A8D;display:inline-flex;align-items:center;gap:4px;">選「${renderStroopSymbolSvg('square')} 藍」</span>
         </div>`;
       const overlay = createTutorialOverlay('依照規則提示「字體顏色」或「字義」（Lv.1 為反向配對）作答', svg, () => {
         audioGateway.unlock();

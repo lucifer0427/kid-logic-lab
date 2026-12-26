@@ -142,7 +142,7 @@ export const clockMatchGame: GameModule = {
     }
 
     if (config.showTutorial) {
-      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">橘色短針看小時，藍色長針看分鐘（指 12 是 :00，指 6 是 :30）</div>`;
+      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">橘色短針看小時，藍色長針看分鐘（<span class="nowrap">指 12 是 :00</span>，<span class="nowrap">指 6 是 :30</span>）</div>`;
       const overlay = createTutorialOverlay('認出時鐘顯示的時間', svg, () => {
         audioGateway.unlock();
         nextRound();
