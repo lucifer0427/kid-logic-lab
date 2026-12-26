@@ -1,4 +1,5 @@
 import { clearAllLocalData } from '../../storage/clearAll';
+import { showAdultGate } from './AdultGateModal';
 import { showConfirmDialog } from './ConfirmDialog';
 
 function attachLightDismissFallback(dialog: HTMLDialogElement): void {
@@ -72,6 +73,8 @@ export function showComplianceModal(onResetAll: () => void): void {
   attachLightDismissFallback(dialog);
 
   dialog.querySelector('#modal-btn-clear-all')?.addEventListener('click', async () => {
+    const allowed = await showAdultGate('清除所有本機紀錄');
+    if (!allowed) return;
     const confirmed = await showConfirmDialog({
       title: '清除所有本機紀錄？',
       message: '此操作將徹底刪除本裝置上儲存的學習紀錄（IndexedDB）、暱稱、徽章、個人最佳紀錄、護眼計時與偏好設定（localStorage），且無法復原。',

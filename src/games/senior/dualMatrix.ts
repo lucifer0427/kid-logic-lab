@@ -76,6 +76,8 @@ export const dualMatrixGame: GameModule = {
     wrapper.appendChild(statusLine);
     container.appendChild(wrapper);
 
+    let nextTimerId: number | null = null;
+
     function nextPuzzle(): void {
       if (disposed) return;
       if (currentIdx >= TOTAL_ITEMS) {
@@ -99,6 +101,10 @@ export const dualMatrixGame: GameModule = {
       visualTimer.setProgress(currentIdx / TOTAL_ITEMS);
       const shapeOrder = rng.shuffle([0, 1, 2]);
       const colorOrder = rng.shuffle([0, 1, 2, 3]).slice(0, 3);
+      const shapeNames = ['圓形', '方形', '三角'] as const;
+      const colorNames = ['橘色', '天藍', '藍綠', '深藍'] as const;
+      const describeSpec = (s: DualCellSpec) =>
+        `${s.count} 個${colorNames[s.colorIdx % 4]}${shapeNames[s.shapeIdx % 3]}，${s.ring ? '有虛線外框' : '無外框'}`;
 
       const cells: DualCellSpec[] = [];
       for (let r = 0; r < 3; r++) {
@@ -128,6 +134,9 @@ export const dualMatrixGame: GameModule = {
           <span class="badge">種子 #${config.seed}</span>
           <span class="badge">第 ${currentIdx + 1} / ${TOTAL_ITEMS} 題</span>
         </div>
+        <div class="muted" style="font-size:0.84rem;width:100%;text-align:center;">
+          規則：每行每列<strong>形狀、顏色各不重複</strong>，數量依左至右 1→2→3，且<strong>虛線外框與無外框交錯出現</strong>
+        </div>
       `;
 
       matrixHost.innerHTML = `
@@ -145,7 +154,7 @@ export const dualMatrixGame: GameModule = {
       optionsHost.innerHTML = options
         .map(
           (opt, i) => `
-          <button type="button" class="btn btn-outline matrix-opt-btn" data-opt="${i}" aria-label="選項 ${i + 1}">
+          <button type="button" class="btn btn-outline matrix-opt-btn" data-opt="${i}" aria-label="選項 ${i + 1}：${describeSpec(opt.spec)}">
             ${renderDualCellSvg(opt.spec, 64)}
           </button>
         `,
@@ -154,8 +163,7 @@ export const dualMatrixGame: GameModule = {
 
       let roundResolved = false;
       optionsHost.querySelectorAll<HTMLButtonElement>('.matrix-opt-btn').forEach((btn) => {
-        btn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
+        btn.addEventListener('click', () => {
           if (roundResolved || disposed) return;
           roundResolved = true;
           audioGateway.unlock();
@@ -168,10 +176,10 @@ export const dualMatrixGame: GameModule = {
           } else {
             audioGateway.playTone('gentle');
             trials.push({ isTarget: true, correct: false, rtMs, errorType: 'rule' });
-            statusLine.textContent = '請同時核對形狀、顏色、數量與虛線外框喔';
+            statusLine.textContent = '請同時核對「形狀、顏色、數量」以及「有沒有虛線外框」喔！';
           }
           currentIdx += 1;
-          window.setTimeout(nextPuzzle, 360);
+          nextTimerId = window.setTimeout(nextPuzzle, 360);
         });
       });
 
@@ -179,8 +187,8 @@ export const dualMatrixGame: GameModule = {
     }
 
     if (config.showTutorial) {
-      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">每行每列：形狀、顏色各不重複，外框交錯出現</div>`;
-      const overlay = createTutorialOverlay('綜合分析形狀、顏色、數量與外框規律', svg, () => {
+      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">同時檢查四項規律：形狀＋顏色＋數量＋虛線外框（與無外框交錯）</div>`;
+      const overlay = createTutorialOverlay('找出同時符合「形狀、顏色、數量與虛線外框」規律的答案', svg, () => {
         audioGateway.unlock();
         nextPuzzle();
       });
@@ -191,6 +199,7 @@ export const dualMatrixGame: GameModule = {
 
     return () => {
       disposed = true;
+      if (nextTimerId !== null) window.clearTimeout(nextTimerId);
     };
   },
 };

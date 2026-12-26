@@ -8,6 +8,9 @@ import { computeSessionMetrics } from '../../telemetry/asiCalculator';
 
 const TOTAL_ROUNDS = 10;
 
+const COLOR_NAMES = ['橘色', '天藍', '藍綠', '深藍'] as const;
+const SHAPE_NAMES = ['圓形', '方形', '三角', '菱形'] as const;
+
 export const oddOneOutGame: GameModule = {
   id: 'oddOneOut',
   title: '找出不一樣',
@@ -22,6 +25,7 @@ export const oddOneOutGame: GameModule = {
     const trials: TrialRecord[] = [];
     let round = 0;
     let disposed = false;
+    let nextTimerId: number | null = null;
     let roundStartMs = performance.now();
 
     container.innerHTML = '';
@@ -74,7 +78,8 @@ export const oddOneOutGame: GameModule = {
         const sIdx = isOdd && diffMode === 1 ? (baseShapeIdx + 1) % 4 : baseShapeIdx;
         const size = isOdd && diffMode === 2 ? 30 : 54;
         const tok = { ...OKABE_ITO_PALETTE[cIdx], shape: OKABE_ITO_PALETTE[sIdx].shape };
-        return { tok, size, isOdd };
+        const label = `圖形 ${i + 1}：${size === 30 ? '小' : '大'}${COLOR_NAMES[cIdx]}${SHAPE_NAMES[sIdx]}`;
+        return { tok, size, isOdd, label };
       });
 
       header.innerHTML = `
@@ -88,7 +93,7 @@ export const oddOneOutGame: GameModule = {
           ${items
             .map(
               (item, idx) => `
-            <button type="button" class="odd-cell" data-idx="${idx}" aria-label="圖形 ${idx + 1}">
+            <button type="button" class="odd-cell" data-idx="${idx}" aria-label="${item.label}">
               ${renderTokenSvg(item.tok, item.size)}
             </button>
           `,
@@ -110,7 +115,7 @@ export const oddOneOutGame: GameModule = {
             trials.push({ isTarget: true, correct: true, rtMs, errorType: 'none' });
             statusLine.textContent = '眼力真好！馬上看出不一樣的地方';
             round += 1;
-            window.setTimeout(nextRound, 280);
+            nextTimerId = window.setTimeout(nextRound, 280);
           } else {
             audioGateway.playTone('gentle');
             trials.push({ isTarget: true, correct: false, rtMs, errorType: 'commission' });
@@ -135,6 +140,7 @@ export const oddOneOutGame: GameModule = {
 
     return () => {
       disposed = true;
+      if (nextTimerId !== null) window.clearTimeout(nextTimerId);
     };
   },
 };

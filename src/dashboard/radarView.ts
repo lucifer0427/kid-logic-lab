@@ -1,9 +1,11 @@
 import { CognitiveAxis, SessionRecord } from '../engine/types';
+import { APP_BUILD_DATE, APP_VERSION } from '../engine/version';
 import { getAllSessions } from '../storage/db';
 import { clearAllLocalData } from '../storage/clearAll';
 import { exportSessionsJson, importSessionsJson } from '../storage/jsonBackup';
 import { loadPersonalBests } from '../storage/personalBest';
 import { loadPrefs } from '../storage/prefs';
+import { DEFAULT_ASI_CALIBRATION } from '../telemetry/calibration';
 import { showConfirmDialog } from '../ui/components/ConfirmDialog';
 import { escapeHtml } from '../ui/escapeHtml';
 
@@ -190,7 +192,7 @@ export async function renderDashboard(
       <div class="dashboard-header">
         <div>
           <h2>${displayOwner}師長本地學習儀表板</h2>
-          <p class="muted">所有資料僅儲存於本機 IndexedDB 與 localStorage，零個資、零雲端傳輸。</p>
+          <p class="muted">所有資料僅儲存於本機 IndexedDB 與 localStorage，零個資、零雲端傳輸。・版本 v${APP_VERSION}（更新：${APP_BUILD_DATE}）</p>
         </div>
         <button type="button" class="btn btn-outline" id="dash-back">返回遊戲</button>
       </div>
@@ -199,10 +201,12 @@ export async function renderDashboard(
         <div class="card">
           <h3>五軸認知表現總覽（累積 ${sorted.length} 次）</h3>
           ${renderRadarSvg(averages)}
+          <p class="muted" style="font-size:0.82rem;margin:8px 0 0;">僅供日常練習參考，不作為同儕比較或能力評鑑依據。</p>
         </div>
         <div class="card">
           <h3>近期 ASI 與正確率趨勢（近 15 次）</h3>
           ${renderTrendSvg(chronological)}
+          <p class="muted" style="font-size:0.82rem;margin:8px 0 0;">建議搭配不同日期的多筆紀錄觀察自我變化，僅供日常練習參考。</p>
         </div>
         <div class="card">
           <h3>單機資料備份與管理</h3>
@@ -223,6 +227,27 @@ export async function renderDashboard(
         <h3>自我進步與個人最佳紀錄（只與自己比對）</h3>
         ${pbHtml}
       </div>
+
+      <details class="card formula-details">
+        <summary class="formula-summary">指標計算公式與範式來源說明（展開查看）</summary>
+        <div class="formula-content">
+          <p>
+            <strong>專注穩定度（ASI，0–100）：</strong>
+            <code>ASI = 100 × accuracy × exp(-(α × CV_RT + β × fatigueDelta))</code>
+          </p>
+          <ul class="compliance-list">
+            <li><code>accuracy</code>：本局正確試次數 ÷ 總試次數（0–1）。</li>
+            <li><code>CV_RT</code>：有效且正確目標試次之反應時間標準差 ÷ 平均反應時間（數值越低代表節奏越穩定）。</li>
+            <li><code>fatigueDelta</code>：後半局錯誤數高於前半局的增幅比例，下限為 0。</li>
+            <li><strong>目前工程預設權重：</strong><code>α = ${DEFAULT_ASI_CALIBRATION.alpha}</code>、<code>β = ${DEFAULT_ASI_CALIBRATION.beta}</code>（屬網站設計之預設參數，尚未建立跨校學童常模，僅供日常練習參考，不具評估或鑑別用途）。</li>
+          </ul>
+          <p style="margin:10px 0 6px;"><strong>經典遊戲範式參考與限制：</strong></p>
+          <ul class="compliance-list">
+            <li>Go / No-Go（抑制控制）、AX-CPT（持續與情境監控）、Flanker（Eriksen 側抑制）、Stroop（色字干擾抑制）、N-Back（工作記憶更新）、Schulte Grid（視覺掃視）。</li>
+            <li>網頁裝置之螢幕尺寸、觸控延遲與環境噪音皆會影響反應時間；分數僅反映該次互動之表現紀錄，建議搭配家長與師長日常觀察綜合了解。</li>
+          </ul>
+        </div>
+      </details>
 
       <div class="card">
         <h3>近期練習明細</h3>
@@ -270,6 +295,16 @@ export async function renderDashboard(
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    const confirmed = await showConfirmDialog({
+      title: '確認匯入 JSON 備份檔？',
+      message: `即將匯入「${file.name}」。匯入作業會合併或覆寫本機儲存的學習紀錄與偏好設定，建議先點選「匯出 JSON 紀錄」保留目前備份。`,
+      confirmLabel: '確定匯入',
+    });
+    if (!confirmed) {
+      input.value = '';
+      statusEl.textContent = '已取消匯入，本機紀錄未變更。';
+      return;
+    }
     try {
       const text = await file.text();
       const count = await importSessionsJson(text);
@@ -277,6 +312,7 @@ export async function renderDashboard(
       await renderDashboard(container, onBack, gameTitles, onResetAll);
     } catch (err) {
       statusEl.textContent = err instanceof Error ? err.message : '匯入失敗';
+      input.value = '';
     }
   });
 

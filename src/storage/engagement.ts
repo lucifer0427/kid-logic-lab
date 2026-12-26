@@ -18,8 +18,8 @@ export const MILESTONE_BADGES: readonly BadgeDef[] = [
   { id: 'daily_explorer', icon: '🏅', title: '今日探險達成', desc: '完成「今日大腦探險」全部 3 個關卡' },
   // 保留既有 ID 相容舊備份：此為「累積次數里程碑」，絕非連續登入斷簽懲罰
   { id: 'streak_builder', icon: '📚', title: '持之以恆', desc: '累積完成 5 次以上大腦練習（無時間壓力）' },
-  { id: 'stroop_focus', icon: '🎨', title: '色字觀察家', desc: '完成色字變色龍且正確率達 80% 以上' },
-  { id: 'visual_eagle', icon: '🦅', title: '鷹眼小偵探', desc: '視覺搜尋單局正確率達 90% 以上' },
+  { id: 'stroop_focus', icon: '🎨', title: '色字觀察家', desc: '完成「色字變色龍（Stroop 干擾）」且正確率達 80% 以上' },
+  { id: 'visual_eagle', icon: '🦅', title: '鷹眼小偵探', desc: '完成「特徵聯集搜尋」單局正確率達 90% 以上' },
   { id: 'pb_record', icon: '📈', title: '自我突破', desc: '刷新任一項本機個人最佳紀錄' },
 ] as const;
 

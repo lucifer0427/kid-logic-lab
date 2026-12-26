@@ -109,7 +109,7 @@ export const fractionPizzaGame: GameModule = {
     function render(): void {
       if (disposed) return;
       header.innerHTML = `<div class="stage-meta"><span class="badge">訂單 ${round + 1} / ${TOTAL_ROUNDS}</span></div>`;
-      promptHost.innerHTML = `客人點了：<strong>${targetNum} / ${denom}</strong> 個披薩（分成 ${denom} 片，選 ${targetNum} 片）`;
+      promptHost.innerHTML = `客人點了：<strong>${targetNum} / ${denom}</strong> 個披薩`;
       pizzaHost.innerHTML = renderPizzaSvg(denom, selected);
 
       pizzaHost.querySelectorAll<SVGPathElement>('.pizza-slice').forEach((el) => {

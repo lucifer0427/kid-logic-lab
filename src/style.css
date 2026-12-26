@@ -234,6 +234,7 @@ body {
 
 .game-stage {
   position: relative;
+  min-height: 360px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -709,12 +710,89 @@ body {
   border: 1px solid var(--border);
 }
 
+.qr-modal-overlay .tutorial-card {
+  max-width: min(520px, calc(100vw - 32px));
+}
+
 .qr-url-input {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 0.8rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  color: var(--text);
+  background: #F8FAFC;
+}
+
+.adult-gate-dialog {
+  max-width: min(420px, calc(100vw - 32px));
+}
+
+.adult-gate-problem {
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-align: center;
+  color: var(--primary);
+  background: #F0F9FF;
+  border: 2px solid var(--primary);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.adult-gate-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.adult-gate-input {
+  width: 100%;
+  font-size: 1.1rem;
+  min-height: 48px;
+}
+
+.adult-gate-error {
+  color: #B91C1C;
+  min-height: 1.2em;
+  margin: 0;
+}
+
+.formula-details {
+  padding: 14px 18px;
+}
+
+.formula-summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--primary);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.formula-content {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.nickname-feedback {
+  margin: 6px 0 0;
+  min-height: 1.2em;
+  color: #007A59;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.nickname-feedback:empty {
+  display: none;
+}
+
+.footer-version {
+  font-size: 0.82rem;
   color: var(--muted);
 }
 

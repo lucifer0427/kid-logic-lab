@@ -240,7 +240,14 @@ export const blockMazeGame: GameModule = {
 
       paletteHost.querySelector('#btn-run-maze')?.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        if (!running && program.length > 0) void executeProgram();
+        if (running) return;
+        if (program.length === 0) {
+          audioGateway.unlock();
+          audioGateway.playTone('gentle');
+          statusLine.textContent = '請先點選下方的方向積木排進程式喔！';
+          return;
+        }
+        void executeProgram();
       });
     }
 

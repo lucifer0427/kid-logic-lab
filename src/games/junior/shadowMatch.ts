@@ -33,6 +33,9 @@ function renderPolySvg(spec: PolyShadowSpec, silhouette: boolean): string {
   return `<svg viewBox="0 0 88 88" width="82" height="82" aria-hidden="true">${rects}</svg>`;
 }
 
+const SHADOW_COLOR_NAMES = ['橘色', '天藍', '藍綠', '深藍', '朱紅'] as const;
+const SHADOW_SHAPE_NAMES = ['L 形', 'J 形', 'T 形', 'Z 形', 'S 形', '田字形'] as const;
+
 export const shadowMatchGame: GameModule = {
   id: 'shadowMatch',
   title: '影子配對偵探',
@@ -47,6 +50,7 @@ export const shadowMatchGame: GameModule = {
     const trials: TrialRecord[] = [];
     let round = 0;
     let disposed = false;
+    let nextTimerId: number | null = null;
     let roundStartMs = performance.now();
 
     container.innerHTML = '';
@@ -95,17 +99,18 @@ export const shadowMatchGame: GameModule = {
       const targetSpec: PolyShadowSpec = { cells: SHADOW_SHAPES[targetShapeIdx], colorIdx: rng.int(0, 4) };
       const options = rng.shuffle(
         pickedShapes.map((sIdx, i) => ({
+          shapeIdx: sIdx,
           spec: { cells: SHADOW_SHAPES[sIdx], colorIdx: (targetSpec.colorIdx + i) % 5 },
           isCorrect: sIdx === targetShapeIdx,
         })),
       );
 
       header.innerHTML = `<div class="stage-meta"><span class="badge">第 ${round + 1} / ${TOTAL_ROUNDS} 題</span></div>`;
-      shadowHost.innerHTML = `<div class="shadow-box">${renderPolySvg(targetSpec, true)}</div>`;
+      shadowHost.innerHTML = `<div class="shadow-box" role="img" aria-label="目標黑色剪影：${SHADOW_SHAPE_NAMES[targetShapeIdx]}">${renderPolySvg(targetSpec, true)}</div>`;
       choicesHost.innerHTML = options
         .map(
           (o, idx) =>
-            `<button type="button" class="btn btn-outline matrix-opt-btn" data-idx="${idx}">${renderPolySvg(o.spec, false)}</button>`,
+            `<button type="button" class="btn btn-outline matrix-opt-btn" data-idx="${idx}" aria-label="選項 ${idx + 1}：${SHADOW_COLOR_NAMES[o.spec.colorIdx]} ${SHADOW_SHAPE_NAMES[o.shapeIdx]}">${renderPolySvg(o.spec, false)}</button>`,
         )
         .join('');
 
@@ -122,7 +127,7 @@ export const shadowMatchGame: GameModule = {
             trials.push({ isTarget: true, correct: true, rtMs, errorType: 'none' });
             statusLine.textContent = '賓果！影子完全符合！';
             round += 1;
-            window.setTimeout(nextRound, 300);
+            nextTimerId = window.setTimeout(nextRound, 300);
           } else {
             audioGateway.playTone('gentle');
             trials.push({ isTarget: true, correct: false, rtMs, errorType: 'commission' });
@@ -147,6 +152,7 @@ export const shadowMatchGame: GameModule = {
 
     return () => {
       disposed = true;
+      if (nextTimerId !== null) window.clearTimeout(nextTimerId);
     };
   },
 };

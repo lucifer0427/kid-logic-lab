@@ -5,7 +5,10 @@ import { VisualTimer } from '../../ui/components/VisualTimer';
 import { createTutorialOverlay } from '../../ui/components/TutorialOverlay';
 import { computeSessionMetrics } from '../../telemetry/asiCalculator';
 
-const PLAIN_WORDS = ['CAT', 'DOG', 'STAR', 'BOOK', 'FISH', 'JUMP', 'MIND', 'CODE'];
+export const CIPHER_PLAIN_WORDS: readonly string[] = [
+  'CAT', 'DOG', 'SUN', 'MAP', 'PEN', 'BUS',
+  'STAR', 'BOOK', 'FISH', 'JUMP', 'MIND', 'CODE', 'BLUE', 'PLAY',
+];
 
 export function caesarEncode(word: string, shift: number): string {
   return word
@@ -27,10 +30,11 @@ export const cipherBreakGame: GameModule = {
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {
     const rng = new SeededRng(config.seed);
-    const words = rng.shuffle([...PLAIN_WORDS]).slice(0, TOTAL_ROUNDS);
+    const words = rng.shuffle([...CIPHER_PLAIN_WORDS]).slice(0, TOTAL_ROUNDS);
     const trials: TrialRecord[] = [];
     let round = 0;
     let roundStartMs = performance.now();
+    let nextTimerId: number | null = null;
     let disposed = false;
 
     container.innerHTML = '';
@@ -79,7 +83,8 @@ export const cipherBreakGame: GameModule = {
       const shift = rng.int(1, 3);
       const encoded = caesarEncode(plain, shift);
 
-      const distractors = rng.shuffle(PLAIN_WORDS.filter((w) => w !== plain)).slice(0, 3);
+      const sameLengthPool = CIPHER_PLAIN_WORDS.filter((w) => w.length === plain.length && w !== plain);
+      const distractors = rng.shuffle(sameLengthPool).slice(0, 3);
       const options = rng.shuffle([plain, ...distractors]);
 
       header.innerHTML = `<div class="stage-meta"><span class="badge">第 ${round + 1} / ${TOTAL_ROUNDS} 封密電</span></div>`;
@@ -107,7 +112,7 @@ export const cipherBreakGame: GameModule = {
             trials.push({ isTarget: true, correct: true, rtMs, errorType: 'none' });
             statusLine.textContent = `破譯成功！密文 ${encoded} 就是 ${plain}`;
             round += 1;
-            window.setTimeout(nextRound, 360);
+            nextTimerId = window.setTimeout(nextRound, 360);
           } else {
             audioGateway.playTone('gentle');
             trials.push({ isTarget: true, correct: false, rtMs, errorType: 'rule' });
@@ -132,6 +137,7 @@ export const cipherBreakGame: GameModule = {
 
     return () => {
       disposed = true;
+      if (nextTimerId !== null) window.clearTimeout(nextTimerId);
     };
   },
 };

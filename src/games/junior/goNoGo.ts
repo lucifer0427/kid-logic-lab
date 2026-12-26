@@ -94,11 +94,6 @@ function drawCreatureSignal(
     ctx.beginPath();
     ctx.arc(cx, cy + 8, 22, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
-
-    ctx.fillStyle = '#047857';
-    ctx.font = '700 20px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('醒著・輕點 ✓', cx, cy + 104);
   } else {
     // Asleep: Sky-blue rounded square body with closed arc eyes + Zzz cue
     ctx.fillStyle = '#56B4E9';
@@ -130,10 +125,6 @@ function drawCreatureSignal(
     ctx.font = '700 22px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('Z z', cx + 52, cy - 72);
-
-    ctx.fillStyle = '#B91C1C';
-    ctx.font = '700 20px system-ui, sans-serif';
-    ctx.fillText('睡覺・忍住 ✕', cx, cy + 104);
   }
   ctx.restore();
 }

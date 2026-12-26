@@ -1,9 +1,10 @@
+import { APP_BUILD_DATE, APP_VERSION } from '../../engine/version';
 import { showComplianceModal } from './ComplianceModal';
 
 /**
  * Shared site footer rendered across every view.
  * Contains: 48x48px General Audience (0+) rating icon, statutory warning, HPA 3010 tip,
- * neutral non-medical disclaimer, privacy modal button, and third-party license link.
+ * neutral non-medical disclaimer, privacy modal button, third-party license link, and version metadata.
  */
 export function createSiteFooter(onResetAll: () => void): HTMLElement {
   const footer = document.createElement('footer');
@@ -29,6 +30,8 @@ export function createSiteFooter(onResetAll: () => void): HTMLElement {
       <a href="./THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener noreferrer">第三方開源授權</a>
       <span aria-hidden="true">・</span>
       <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub 託管隱私說明</a>
+      <span aria-hidden="true">・</span>
+      <span class="footer-version" data-version="${APP_VERSION}">版本 v${APP_VERSION}（更新：${APP_BUILD_DATE}）</span>
     </div>
   `;
 

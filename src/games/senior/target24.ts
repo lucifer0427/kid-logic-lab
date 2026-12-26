@@ -6,7 +6,7 @@ import { createTutorialOverlay } from '../../ui/components/TutorialOverlay';
 import { computeSessionMetrics } from '../../telemetry/asiCalculator';
 
 // Curated 4-number sets guaranteed to make 24
-const TARGET_24_SETS: readonly number[][] = [
+export const TARGET_24_SETS: readonly number[][] = [
   [1, 2, 3, 4], // 1*2*3*4 = 24
   [3, 3, 8, 8], // 8/(3-8/3) = 24
   [2, 3, 4, 6], // 4*6*(3-2) = 24
@@ -14,10 +14,12 @@ const TARGET_24_SETS: readonly number[][] = [
   [4, 4, 7, 7], // (4-4/7)*7 = 24
   [2, 2, 6, 6], // 2*6 + 2*6 = 24
   [1, 3, 4, 6], // 6/(1-3/4) = 24
-  [2, 5, 6, 8], // (5-2)*8 = 24? wait (8-5)*... (5+6-8)*? (6/2+5)*3 no, 2*8+6+2? (5-2)*6+... wait: (8/(5-3))? No, 2,5,6,8 -> (6-5+2)*8 = 24!
+  [2, 5, 6, 8], // (6-5+2)*8 = 24
   [3, 4, 5, 6], // (5+3-4)*6 = 24
-  [2, 4, 6, 8], // 6*4*(8? no) -> (8-4)*6 = 24? (6/2)*8 = 24! (8/(4-2))*6 = 24
+  [2, 4, 6, 8], // (8/(4-2))*6 = 24
 ];
+
+export const TARGET_24_TUTORIAL_EXAMPLE = '(5 + 3 − 4) × 6';
 
 /** Safe recursive-descent arithmetic evaluator (no eval/Function) */
 export function evaluateArithmeticExpr(expr: string): number | null {
@@ -83,6 +85,7 @@ export const target24Game: GameModule = {
     let exprTokens: { text: string; numIdx?: number }[] = [];
     const trials: TrialRecord[] = [];
     let roundStartMs = performance.now();
+    let nextTimerId: number | null = null;
     let disposed = false;
 
     container.innerHTML = '';
@@ -207,6 +210,11 @@ export const target24Game: GameModule = {
         if (transitioning || disposed) return;
         audioGateway.unlock();
         const rtMs = Math.round(performance.now() - roundStartMs);
+        if (exprTokens.length === 0) {
+          audioGateway.playTone('gentle');
+          statusLine.textContent = '請先點選上方的數字卡與運算符號喔！';
+          return;
+        }
         if (!usedMask.every(Boolean)) {
           statusLine.textContent = '4 張數字卡都要用到喔！';
           return;
@@ -218,7 +226,7 @@ export const target24Game: GameModule = {
           trials.push({ isTarget: true, correct: true, rtMs, errorType: 'none' });
           statusLine.textContent = '太聰明了！算式剛好等於 24！';
           round += 1;
-          window.setTimeout(startRound, 450);
+          nextTimerId = window.setTimeout(startRound, 450);
         } else {
           audioGateway.playTone('gentle');
           trials.push({ isTarget: true, correct: false, rtMs, errorType: 'rule' });
@@ -228,7 +236,7 @@ export const target24Game: GameModule = {
     }
 
     if (config.showTutorial) {
-      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">例如 (8 − 4) × 6 = 24，四張牌都要用上一次！</div>`;
+      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">例如 ${TARGET_24_TUTORIAL_EXAMPLE} = 24，四張牌各用一次！</div>`;
       const overlay = createTutorialOverlay('善用括號與四則運算，把 4 個數字變成 24', svg, () => {
         audioGateway.unlock();
         startRound();
@@ -240,6 +248,7 @@ export const target24Game: GameModule = {
 
     return () => {
       disposed = true;
+      if (nextTimerId !== null) window.clearTimeout(nextTimerId);
     };
   },
 };

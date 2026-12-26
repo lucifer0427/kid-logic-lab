@@ -20,6 +20,10 @@ import {
   sanitizePersonalBests,
   sanitizePrefs,
 } from '../src/storage/jsonBackup';
+import { TARGET_24_TUTORIAL_EXAMPLE, evaluateArithmeticExpr } from '../src/games/senior/target24';
+import { GateKind, evalLogicCircuit, pickInitialLogicState } from '../src/games/senior/logicGate';
+import { CIPHER_PLAIN_WORDS } from '../src/games/senior/cipherBreak';
+import { generateAdultGateChallenge } from '../src/ui/components/AdultGateModal';
 
 describe('Eye-Rest 3010 State Machine', () => {
   it('triggers stretch hint at 15 min, rest lock at 30 min, and resets after break or new day', () => {
@@ -252,5 +256,71 @@ describe('JSON Backup Strict Validation & Sanitization', () => {
     });
     const imported = await importSessionsJson(json);
     expect(imported).toBe(0);
+  });
+});
+
+describe('QA Regression Checks (2026-12-26)', () => {
+  it('TARGET_24_TUTORIAL_EXAMPLE uses 4 numbers and evaluates to 24', () => {
+    const normalized = TARGET_24_TUTORIAL_EXAMPLE.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
+    const nums = normalized.match(/\d+/g)?.map(Number) ?? [];
+    expect(nums).toHaveLength(4);
+    expect(evaluateArithmeticExpr(normalized)).toBe(24);
+  });
+
+  it('pickInitialLogicState always returns a non-target starting state for non-constant circuits', () => {
+    const gates: GateKind[] = ['AND', 'OR', 'XOR'];
+    const allInputs: [0 | 1, 0 | 1, 0 | 1][] = [
+      [0, 0, 0],
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+      [1, 1, 0],
+      [1, 0, 1],
+      [0, 1, 1],
+      [1, 1, 1],
+    ];
+    for (const gate1 of gates) {
+      for (const gate2 of gates) {
+        for (const invertB of [false, true]) {
+          for (const targetOutput of [0, 1] as const) {
+            const spec = { gate1, gate2, invertB };
+            const hasNonTarget = allInputs.some(
+              ([x, y, z]) => evalLogicCircuit(x, y, z, spec) !== targetOutput,
+            );
+            const picked = pickInitialLogicState(spec, targetOutput);
+            if (hasNonTarget) {
+              expect(picked).not.toBeNull();
+              expect(evalLogicCircuit(picked![0], picked![1], picked![2], spec)).not.toBe(targetOutput);
+            } else {
+              expect(picked).toBeNull();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('CIPHER_PLAIN_WORDS provides at least 4 distinct words per length for length-matched distractors', () => {
+    const byLen = new Map<number, Set<string>>();
+    for (const w of CIPHER_PLAIN_WORDS) {
+      const set = byLen.get(w.length) ?? new Set<string>();
+      set.add(w);
+      byLen.set(w.length, set);
+    }
+    expect(byLen.size).toBeGreaterThanOrEqual(2);
+    for (const [, words] of byLen) {
+      expect(words.size).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('generateAdultGateChallenge produces valid 12-19 × 6-9 multiplication prompts', () => {
+    for (let i = 0; i < 30; i++) {
+      const c = generateAdultGateChallenge();
+      expect(c.a).toBeGreaterThanOrEqual(12);
+      expect(c.a).toBeLessThanOrEqual(19);
+      expect(c.b).toBeGreaterThanOrEqual(6);
+      expect(c.b).toBeLessThanOrEqual(9);
+      expect(c.answer).toBe(c.a * c.b);
+    }
   });
 });

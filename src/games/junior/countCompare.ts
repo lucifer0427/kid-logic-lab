@@ -46,8 +46,14 @@ export const countCompareGame: GameModule = {
     wrapper.appendChild(statusLine);
     container.appendChild(wrapper);
 
+    let nextTimerId: number | null = null;
+
     function nextRound(): void {
       if (disposed) return;
+      if (nextTimerId !== null) {
+        window.clearTimeout(nextTimerId);
+        nextTimerId = null;
+      }
       if (round >= TOTAL_ROUNDS) {
         visualTimer.setProgress(1);
         audioGateway.playTone('complete');
@@ -79,6 +85,7 @@ export const countCompareGame: GameModule = {
       const sizeR = rightN <= 4 ? 38 : 28;
 
       header.innerHTML = `<div class="stage-meta"><span class="badge">第 ${round + 1} / ${TOTAL_ROUNDS} 題</span></div>`;
+      statusLine.textContent = '請觀察左右兩邊，判斷哪一邊數量比較多（或一樣多）';
 
       compareHost.innerHTML = `
         <div class="compare-box">${Array.from({ length: leftN }, () => renderThemedTokenSvg(tokL, skin, sizeL)).join('')}</div>
@@ -110,7 +117,7 @@ export const countCompareGame: GameModule = {
             statusLine.textContent = `數數看喔：左邊 ${leftN} 個、右邊 ${rightN} 個`;
           }
           round += 1;
-          window.setTimeout(nextRound, 320);
+          nextTimerId = window.setTimeout(nextRound, 600);
         });
       });
 
@@ -130,6 +137,7 @@ export const countCompareGame: GameModule = {
 
     return () => {
       disposed = true;
+      if (nextTimerId !== null) window.clearTimeout(nextTimerId);
     };
   },
 };

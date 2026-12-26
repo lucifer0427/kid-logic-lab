@@ -72,6 +72,8 @@ import {
 } from './storage/eyeRest';
 import { audioGateway } from './ui/audio/unlock';
 import { showQrModal } from './ui/components/QrModal';
+import { showAdultGate } from './ui/components/AdultGateModal';
+import { showConfirmDialog } from './ui/components/ConfirmDialog';
 import { EyeRestOverlayController, showEyeRestOverlay } from './ui/components/EyeRestOverlay';
 import { createSiteFooter } from './ui/components/SiteFooter';
 import { escapeHtml } from './ui/escapeHtml';
@@ -176,6 +178,7 @@ let cleanupActiveGame: (() => void) | null = null;
 let eyeRestOverlay: EyeRestOverlayController | null = null;
 let eyeRestState = loadEyeRestState();
 let eyeRestBannerDismissedThisRun = false;
+let pendingNicknameNotice = '';
 
 function resetAllAndGoHome(): void {
   prefs = createDefaultPrefs();
@@ -318,7 +321,9 @@ function renderShellHeader(activeView: 'home' | 'game' | 'dashboard' | 'battle')
     openBattleLobby();
   });
 
-  header.querySelector('#btn-dashboard')?.addEventListener('click', () => {
+  header.querySelector('#btn-dashboard')?.addEventListener('click', async () => {
+    const allowed = await showAdultGate('進入師長儀表板');
+    if (!allowed) return;
     openDashboard();
   });
 
@@ -425,6 +430,7 @@ function renderHome(): void {
           <button type="button" class="btn btn-outline" id="btn-save-nickname">儲存暱稱</button>
         </div>
       </div>
+      <p class="status-msg nickname-feedback" id="nickname-feedback" role="status" aria-live="polite">${escapeHtml(pendingNicknameNotice)}</p>
     </section>
 
     <section class="card daily-banner">
@@ -435,7 +441,7 @@ function renderHome(): void {
             ${
               dailyDoneCount >= 3
                 ? '太棒了！今日鍛鍊已達成，起來看看遠方、喝口水休息一下吧！'
-                : '每天完成 3 個小探險，全班同學的今日挑戰題目都一樣喔！'
+                : '每天完成 3 個小探險，全班同學的今日挑戰題目都一樣喔！每日任務進度依「低／中／高年級」分頁分別計算。'
             }
           </p>
         </div>
@@ -474,6 +480,7 @@ function renderHome(): void {
 
   appEl.appendChild(main);
   appEl.appendChild(createSiteFooter(resetAllAndGoHome));
+  pendingNicknameNotice = '';
   syncEyeRestUi();
 
   const bindLaunchButtons = () => {
@@ -525,8 +532,12 @@ function renderHome(): void {
 
   main.querySelector('#btn-save-nickname')?.addEventListener('click', () => {
     const input = main.querySelector('#input-nickname') as HTMLInputElement;
-    prefs.nickname = input.value.trim().slice(0, 12);
+    const cleaned = input.value.trim().slice(0, 12);
+    prefs.nickname = cleaned;
     savePrefs(prefs);
+    pendingNicknameNotice = cleaned
+      ? `已儲存暱稱「${cleaned}」`
+      : '已清除暱稱，改回預設「小小探險家」';
     renderHome();
   });
 
@@ -586,7 +597,17 @@ function launchGame(gameId: GameId, seed: number, level: number, showTutorial: b
   appEl.appendChild(createSiteFooter(resetAllAndGoHome));
   syncEyeRestUi();
 
-  toolbar.querySelector('#btn-back-home')?.addEventListener('click', () => {
+  let sessionFinished = false;
+  toolbar.querySelector('#btn-back-home')?.addEventListener('click', async () => {
+    if (!sessionFinished) {
+      const leave = await showConfirmDialog({
+        title: '要離開目前的遊戲嗎？',
+        message: '目前這局還沒完成，現在返回選單會捨棄本局進度喔。',
+        confirmLabel: '返回選單',
+        cancelLabel: '繼續遊玩',
+      });
+      if (!leave) return;
+    }
     renderHome();
   });
 
@@ -613,6 +634,7 @@ function launchGame(gameId: GameId, seed: number, level: number, showTutorial: b
     themeSkin: prefs.themeSkin,
     onExit: renderHome,
     onSessionComplete: (summary) => {
+      sessionFinished = true;
       const record: SessionRecord = {
         ...summary,
         id: `${summary.gameId}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,

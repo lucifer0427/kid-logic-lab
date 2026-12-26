@@ -112,8 +112,9 @@ export const zebraPuzzleGame: GameModule = {
             .map((_, c) => {
               const idx = r * 3 + c;
               const m = marks[idx];
+              const markText = m === 1 ? '已標記打勾' : m === 2 ? '已標記打叉' : '空白';
               return `<td>
-                <button type="button" class="zebra-cell mark-${m}" data-grid="${gridKey}" data-idx="${idx}">
+                <button type="button" class="zebra-cell mark-${m}" data-grid="${gridKey}" data-idx="${idx}" aria-label="${name}與${cols[c]}：${markText}">
                   ${markSymbol(m)}
                 </button>
               </td>`;
@@ -137,8 +138,7 @@ export const zebraPuzzleGame: GameModule = {
       `;
 
       gridsHost.querySelectorAll<HTMLButtonElement>('.zebra-cell').forEach((btn) => {
-        btn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
+        btn.addEventListener('click', () => {
           audioGateway.unlock();
           const key = btn.dataset.grid as 'color' | 'shape';
           const idx = Number(btn.dataset.idx);
@@ -150,11 +150,13 @@ export const zebraPuzzleGame: GameModule = {
       });
     }
 
-    checkBtn.addEventListener('pointerdown', () => {
+    checkBtn.addEventListener('click', () => {
       audioGateway.unlock();
       const rtMs = Math.round(performance.now() - lastActionMs);
       lastActionMs = performance.now();
 
+      const colorCheckCount = markColor.filter((m) => m === 1).length;
+      const shapeCheckCount = markShape.filter((m) => m === 1).length;
       let colorOk = true;
       let shapeOk = true;
       for (let r = 0; r < 3; r++) {
@@ -185,7 +187,18 @@ export const zebraPuzzleGame: GameModule = {
       } else {
         audioGateway.playTone('gentle');
         trials.push({ isTarget: true, correct: false, rtMs, errorType: 'rule' });
-        statusLine.textContent = '還有些地方不符合線索喔，再核對一下第 1～3 條線索！';
+        const issues: string[] = [];
+        if (colorCheckCount !== 3) {
+          issues.push(`「人物×顏色」表目前有 ${colorCheckCount} 個 ✓（需恰好 3 個）`);
+        } else if (!colorOk) {
+          issues.push('「人物×顏色」表的配對與線索不符');
+        }
+        if (shapeCheckCount !== 3) {
+          issues.push(`「人物×形狀」表目前有 ${shapeCheckCount} 個 ✓（需恰好 3 個）`);
+        } else if (!shapeOk) {
+          issues.push('「人物×形狀」表的配對與線索不符');
+        }
+        statusLine.textContent = `${issues.join('；')}。每次驗證會計入正確率喔！`;
       }
     });
 

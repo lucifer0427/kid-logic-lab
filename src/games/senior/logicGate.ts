@@ -32,12 +32,34 @@ export function evalLogicCircuit(
   return (out ? 1 : 0) as 0 | 1;
 }
 
+export function pickInitialLogicState(
+  spec: Omit<LogicGatePuzzle, 'targetOutput'>,
+  targetOutput: 0 | 1,
+): [0 | 1, 0 | 1, 0 | 1] | null {
+  const candidates: [0 | 1, 0 | 1, 0 | 1][] = [
+    [0, 0, 0],
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+    [1, 1, 0],
+    [1, 0, 1],
+    [0, 1, 1],
+    [1, 1, 1],
+  ];
+  for (const state of candidates) {
+    if (evalLogicCircuit(state[0], state[1], state[2], spec) !== targetOutput) {
+      return state;
+    }
+  }
+  return null;
+}
+
 const TOTAL_ROUNDS = 5;
 
 export const logicGateGame: GameModule = {
   id: 'logicGate',
   title: '條件邏輯閘電路',
-  subtitle: '調整開關 A、B、C 的 0/1 狀態，讓最後的燈泡達成指定目標（全採色覺友善標示）',
+  subtitle: '調整開關 A、B、C 的 0/1 狀態，讓最後的燈泡達成指定目標（共 5 關）',
   ageTier: 'senior',
   ageLabel: '高年級 10–12 歲',
   evidenceBadge: '教育設計實證延伸（布林推導）',
@@ -53,6 +75,7 @@ export const logicGateGame: GameModule = {
     let c: 0 | 1 = 0;
     let puzzle: LogicGatePuzzle = { gate1: 'AND', gate2: 'OR', invertB: false, targetOutput: 1 };
     let roundStartMs = performance.now();
+    let nextTimerId: number | null = null;
 
     container.innerHTML = '';
     const wrapper = document.createElement('div');
@@ -96,24 +119,30 @@ export const logicGateGame: GameModule = {
 
       visualTimer.setProgress(round / TOTAL_ROUNDS);
       const gatePool: GateKind[] = config.level >= 2 || round >= 2 ? ['AND', 'OR', 'XOR'] : ['AND', 'OR'];
-      const gate1: GateKind = gatePool[rng.int(0, gatePool.length - 1)];
-      const gate2: GateKind = gatePool[rng.int(0, gatePool.length - 1)];
-      const invertB = config.level >= 2 || round >= 2 ? rng.next() < 0.6 : false;
-      const targetOutput: 0 | 1 = rng.next() < 0.7 ? 1 : 0;
-      puzzle = { gate1, gate2, invertB, targetOutput };
-
-      // Ensure starting state doesn't already equal targetOutput
-      a = 0;
-      b = 0;
-      c = 0;
-      if (evalLogicCircuit(a, b, c, puzzle) === targetOutput) {
-        a = 1;
-        if (evalLogicCircuit(a, b, c, puzzle) === targetOutput) {
-          c = 1;
+      let chosenPuzzle: LogicGatePuzzle | null = null;
+      let initState: [0 | 1, 0 | 1, 0 | 1] | null = null;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const gate1: GateKind = gatePool[rng.int(0, gatePool.length - 1)];
+        const gate2: GateKind = gatePool[rng.int(0, gatePool.length - 1)];
+        const invertB = config.level >= 2 || round >= 2 ? rng.next() < 0.6 : false;
+        const targetOutput: 0 | 1 = rng.next() < 0.7 ? 1 : 0;
+        const candidate: LogicGatePuzzle = { gate1, gate2, invertB, targetOutput };
+        const state = pickInitialLogicState(candidate, targetOutput);
+        if (state !== null) {
+          chosenPuzzle = candidate;
+          initState = state;
+          break;
         }
       }
+      if (!chosenPuzzle || !initState) {
+        chosenPuzzle = { gate1: 'AND', gate2: 'OR', invertB: false, targetOutput: 1 };
+        initState = [0, 0, 0];
+      }
+      puzzle = chosenPuzzle;
+      [a, b, c] = initState;
 
       transitioning = false;
+      statusLine.textContent = '';
       roundStartMs = performance.now();
       render();
     }
@@ -184,22 +213,22 @@ export const logicGateGame: GameModule = {
         <button type="button" class="btn btn-primary" id="btn-check-circuit">送出驗證</button>
       `;
 
-      controlsHost.querySelector('#sw-a')?.addEventListener('pointerdown', () => {
+      controlsHost.querySelector('#sw-a')?.addEventListener('click', () => {
         audioGateway.unlock();
         a = a === 1 ? 0 : 1;
         render();
       });
-      controlsHost.querySelector('#sw-b')?.addEventListener('pointerdown', () => {
+      controlsHost.querySelector('#sw-b')?.addEventListener('click', () => {
         audioGateway.unlock();
         b = b === 1 ? 0 : 1;
         render();
       });
-      controlsHost.querySelector('#sw-c')?.addEventListener('pointerdown', () => {
+      controlsHost.querySelector('#sw-c')?.addEventListener('click', () => {
         audioGateway.unlock();
         c = c === 1 ? 0 : 1;
         render();
       });
-      controlsHost.querySelector('#btn-check-circuit')?.addEventListener('pointerdown', () => {
+      controlsHost.querySelector('#btn-check-circuit')?.addEventListener('click', () => {
         if (transitioning || disposed) return;
         audioGateway.unlock();
         const rtMs = Math.round(performance.now() - roundStartMs);
@@ -210,7 +239,7 @@ export const logicGateGame: GameModule = {
           trials.push({ isTarget: true, correct: true, rtMs, errorType: 'none' });
           statusLine.textContent = '電路推導正確！';
           round += 1;
-          window.setTimeout(nextRound, 350);
+          nextTimerId = window.setTimeout(nextRound, 350);
         } else {
           audioGateway.playTone('gentle');
           trials.push({ isTarget: true, correct: false, rtMs, errorType: 'rule' });
@@ -232,6 +261,7 @@ export const logicGateGame: GameModule = {
 
     return () => {
       disposed = true;
+      if (nextTimerId !== null) window.clearTimeout(nextTimerId);
     };
   },
 };
