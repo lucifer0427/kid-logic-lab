@@ -15,7 +15,7 @@ export const dccsMazeGame: GameModule = {
   subtitle: '注意上方指示卡：「依顏色」或「依形狀」把卡片送到正確的出口',
   ageTier: 'junior',
   ageLabel: '低年級 6–8 歲',
-  evidenceBadge: '範式實證延伸（DCCS 規則切換）',
+  evidenceBadge: '經典範式參考（DCCS 規則切換）',
   primaryAxis: 'impulseInhibition',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {

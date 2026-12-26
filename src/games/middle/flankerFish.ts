@@ -27,7 +27,7 @@ export const flankerFishGame: GameModule = {
   subtitle: '五隻小魚一起游，忽略旁邊干擾的魚，只看「正中間」那隻游向哪邊！',
   ageTier: 'middle',
   ageLabel: '中年級 8–10 歲・專注練習',
-  evidenceBadge: '已獲範式實證（Eriksen Flanker 干擾抑制）',
+  evidenceBadge: '經典範式參考（Eriksen Flanker 干擾抑制）',
   primaryAxis: 'impulseInhibition',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {

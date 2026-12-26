@@ -13,7 +13,7 @@ export const spatialConflictGame: GameModule = {
   subtitle: '不管圖形出現在左邊還是右邊，只依「箭頭指的方向」點擊對應按鈕',
   ageTier: 'middle',
   ageLabel: '中年級 8–10 歲',
-  evidenceBadge: '已獲範式實證（Simon / Dots 空間衝突）',
+  evidenceBadge: '經典範式參考（Simon / Dots 空間衝突）',
   primaryAxis: 'impulseInhibition',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {

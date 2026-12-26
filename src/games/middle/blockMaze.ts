@@ -97,7 +97,7 @@ export const blockMazeGame: GameModule = {
   subtitle: '組合「前進、轉向、重複」積木後一次執行；Lv.2 起需先拿鑰匙才能開門！',
   ageTier: 'middle',
   ageLabel: '中年級 8–10 歲',
-  evidenceBadge: '教育科技標準實證延伸（ISTE 演算法思維）',
+  evidenceBadge: '教育設計延伸（ISTE 演算法思維）',
   primaryAxis: 'strategicPlanning',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {
@@ -311,13 +311,14 @@ export const blockMazeGame: GameModule = {
         }
         audioGateway.playTone('complete');
         trials.push({ isTarget: true, correct: true, rtMs, errorType: 'none' });
-        staircase.record(true);
+        const cleanFirstTry = trials.every((t) => t.correct);
+        const nextLevel = cleanFirstTry ? Math.min(3, staircase.currentLevel + 1) : staircase.currentLevel;
         const metrics = computeSessionMetrics(trials);
         config.onSessionComplete({
           gameId: 'blockMaze',
           ageTier: 'middle',
           seed: config.seed,
-          level: staircase.currentLevel,
+          level: nextLevel,
           metrics,
           axisScores: {
             attentionStability: metrics.asi,

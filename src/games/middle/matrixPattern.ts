@@ -38,7 +38,7 @@ export const matrixPatternGame: GameModule = {
   subtitle: '觀察旋轉角度、數量與顏色的變化規律，選出問號處的正確圖案',
   ageTier: 'middle',
   ageLabel: '中年級 8–10 歲',
-  evidenceBadge: '評估範式延伸（Raven 矩陣推理）',
+  evidenceBadge: '經典範式參考（Raven 矩陣推理）',
   primaryAxis: 'deductiveReasoning',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {

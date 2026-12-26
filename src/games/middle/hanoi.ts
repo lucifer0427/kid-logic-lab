@@ -12,7 +12,7 @@ export const hanoiGame: GameModule = {
   subtitle: '大圓盤不可放在小圓盤上，先在心中預演 2–3 步再移動',
   ageTier: 'middle',
   ageLabel: '中年級 8–10 歲',
-  evidenceBadge: '已獲教育實證延伸（計畫能力）',
+  evidenceBadge: '經典益智延伸（計畫能力）',
   primaryAxis: 'strategicPlanning',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {

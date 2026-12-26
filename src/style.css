@@ -721,8 +721,12 @@ body {
   border-radius: 8px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.82rem;
+  line-height: 1.45;
   color: var(--text);
   background: #F8FAFC;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  resize: none;
 }
 
 .adult-gate-dialog {

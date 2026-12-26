@@ -20,7 +20,11 @@ import {
   sanitizePersonalBests,
   sanitizePrefs,
 } from '../src/storage/jsonBackup';
-import { TARGET_24_TUTORIAL_EXAMPLE, evaluateArithmeticExpr } from '../src/games/senior/target24';
+import {
+  TARGET_24_SETS,
+  TARGET_24_TUTORIAL_EXAMPLE,
+  evaluateArithmeticExpr,
+} from '../src/games/senior/target24';
 import { GateKind, evalLogicCircuit, pickInitialLogicState } from '../src/games/senior/logicGate';
 import { CIPHER_PLAIN_WORDS } from '../src/games/senior/cipherBreak';
 import { generateAdultGateChallenge } from '../src/ui/components/AdultGateModal';
@@ -321,6 +325,44 @@ describe('QA Regression Checks (2026-12-26)', () => {
       expect(c.b).toBeGreaterThanOrEqual(6);
       expect(c.b).toBeLessThanOrEqual(9);
       expect(c.answer).toBe(c.a * c.b);
+    }
+  });
+
+  it('every card set in TARGET_24_SETS is mathematically solvable to exact 24', () => {
+    type Frac = [number, number]; // numerator, denominator (den > 0)
+    const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+    const norm = (n: number, d: number): Frac => {
+      if (d < 0) return norm(-n, -d);
+      const g = gcd(n, d);
+      return [n / g, d / g];
+    };
+    const canMake24 = (vals: Frac[]): boolean => {
+      if (vals.length === 1) {
+        return vals[0][0] === 24 && vals[0][1] === 1;
+      }
+      for (let i = 0; i < vals.length; i++) {
+        for (let j = i + 1; j < vals.length; j++) {
+          const rest = vals.filter((_, idx) => idx !== i && idx !== j);
+          const [a, b] = vals[i];
+          const [c, d] = vals[j];
+          const candidates: Frac[] = [
+            norm(a * d + c * b, b * d),
+            norm(a * d - c * b, b * d),
+            norm(c * b - a * d, b * d),
+            norm(a * c, b * d),
+          ];
+          if (c !== 0) candidates.push(norm(a * d, b * c));
+          if (a !== 0) candidates.push(norm(c * b, d * a));
+          if (candidates.some((res) => canMake24([...rest, res]))) return true;
+        }
+      }
+      return false;
+    };
+
+    expect(evaluateArithmeticExpr('6/(1-3/4)')).toBe(24);
+    for (const set of TARGET_24_SETS) {
+      expect(set).toHaveLength(4);
+      expect(canMake24(set.map((n) => [n, 1] as Frac))).toBe(true);
     }
   });
 });

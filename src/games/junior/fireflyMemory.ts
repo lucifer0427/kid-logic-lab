@@ -14,7 +14,7 @@ export const fireflyMemoryGame: GameModule = {
   subtitle: '記住發光石頭亮起的順序，等光芒停下後依序點出來',
   ageTier: 'junior',
   ageLabel: '低年級 6–8 歲',
-  evidenceBadge: '範式實證延伸（Corsi 視覺空間記憶）',
+  evidenceBadge: '經典範式參考（Corsi 視覺空間記憶）',
   primaryAxis: 'workingMemory',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {

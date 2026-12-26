@@ -18,7 +18,7 @@ export function showQrModal(url: string, title: string): void {
       <h3 style="margin:0;">分享 QR Code</h3>
       <p class="muted" style="margin:0;font-size:0.88rem;">${escapeHtml(title)}</p>
       <div class="qr-svg-wrap">${svgTag}</div>
-      <input type="text" readonly class="qr-url-input" value="${escapeHtml(url)}" aria-label="分享連結" />
+      <textarea readonly rows="3" class="qr-url-input" aria-label="分享連結">${escapeHtml(url)}</textarea>
       <div style="display:flex;gap:8px;width:100%;justify-content:center;">
         <button type="button" class="btn btn-outline" id="qr-copy-btn">📋 複製連結</button>
         <button type="button" class="btn btn-primary" id="qr-close-btn">關閉</button>
@@ -32,7 +32,7 @@ export function showQrModal(url: string, title: string): void {
       await navigator.clipboard.writeText(url);
       copyBtn.textContent = '✓ 已複製';
     } catch {
-      const input = overlay.querySelector('.qr-url-input') as HTMLInputElement;
+      const input = overlay.querySelector('.qr-url-input') as HTMLTextAreaElement;
       input.select();
     }
   });

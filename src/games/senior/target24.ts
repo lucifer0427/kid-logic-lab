@@ -236,7 +236,7 @@ export const target24Game: GameModule = {
     }
 
     if (config.showTutorial) {
-      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">例如 ${TARGET_24_TUTORIAL_EXAMPLE} = 24，四張牌各用一次！</div>`;
+      const svg = `<div style="font-size:0.95rem;font-weight:600;color:#0072B2;">獨立示範（非本關牌面）：用 [3, 4, 5, 6] 可排出 ${TARGET_24_TUTORIAL_EXAMPLE} = 24，四張牌各用一次！</div>`;
       const overlay = createTutorialOverlay('善用括號與四則運算，把 4 個數字變成 24', svg, () => {
         audioGateway.unlock();
         startRound();

@@ -62,7 +62,7 @@ export const logicGateGame: GameModule = {
   subtitle: '調整開關 A、B、C 的 0/1 狀態，讓最後的燈泡達成指定目標（共 5 關）',
   ageTier: 'senior',
   ageLabel: '高年級 10–12 歲',
-  evidenceBadge: '教育設計實證延伸（布林推導）',
+  evidenceBadge: '教育設計延伸（布林推導）',
   primaryAxis: 'deductiveReasoning',
 
   mount(container: HTMLElement, config: GameLaunchConfig): () => void {

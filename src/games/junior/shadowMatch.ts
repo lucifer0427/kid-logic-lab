@@ -34,7 +34,6 @@ function renderPolySvg(spec: PolyShadowSpec, silhouette: boolean): string {
 }
 
 const SHADOW_COLOR_NAMES = ['橘色', '天藍', '藍綠', '深藍', '朱紅'] as const;
-const SHADOW_SHAPE_NAMES = ['L 形', 'J 形', 'T 形', 'Z 形', 'S 形', '田字形'] as const;
 
 export const shadowMatchGame: GameModule = {
   id: 'shadowMatch',
@@ -106,11 +105,11 @@ export const shadowMatchGame: GameModule = {
       );
 
       header.innerHTML = `<div class="stage-meta"><span class="badge">第 ${round + 1} / ${TOTAL_ROUNDS} 題</span></div>`;
-      shadowHost.innerHTML = `<div class="shadow-box" role="img" aria-label="目標黑色剪影：${SHADOW_SHAPE_NAMES[targetShapeIdx]}">${renderPolySvg(targetSpec, true)}</div>`;
+      shadowHost.innerHTML = `<div class="shadow-box" role="img" aria-label="目標黑色剪影（請依輪廓比對下方圖形）">${renderPolySvg(targetSpec, true)}</div>`;
       choicesHost.innerHTML = options
         .map(
           (o, idx) =>
-            `<button type="button" class="btn btn-outline matrix-opt-btn" data-idx="${idx}" aria-label="選項 ${idx + 1}：${SHADOW_COLOR_NAMES[o.spec.colorIdx]} ${SHADOW_SHAPE_NAMES[o.shapeIdx]}">${renderPolySvg(o.spec, false)}</button>`,
+            `<button type="button" class="btn btn-outline matrix-opt-btn" data-idx="${idx}" aria-label="選項 ${idx + 1}：${SHADOW_COLOR_NAMES[o.spec.colorIdx]}方塊圖形">${renderPolySvg(o.spec, false)}</button>`,
         )
         .join('');
 

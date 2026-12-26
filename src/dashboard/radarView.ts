@@ -241,10 +241,18 @@ export async function renderDashboard(
             <li><code>fatigueDelta</code>：後半局錯誤數高於前半局的增幅比例，下限為 0。</li>
             <li><strong>目前工程預設權重：</strong><code>α = ${DEFAULT_ASI_CALIBRATION.alpha}</code>、<code>β = ${DEFAULT_ASI_CALIBRATION.beta}</code>（屬網站設計之預設參數，尚未建立跨校學童常模，僅供日常練習參考，不具評估或鑑別用途）。</li>
           </ul>
-          <p style="margin:10px 0 6px;"><strong>經典遊戲範式參考與限制：</strong></p>
+          <p style="margin:10px 0 6px;"><strong>經典認知範式文獻參考與改編限制：</strong></p>
           <ul class="compliance-list">
-            <li>Go / No-Go（抑制控制）、AX-CPT（持續與情境監控）、Flanker（Eriksen 側抑制）、Stroop（色字干擾抑制）、N-Back（工作記憶更新）、Schulte Grid（視覺掃視）。</li>
-            <li>網頁裝置之螢幕尺寸、觸控延遲與環境噪音皆會影響反應時間；分數僅反映該次互動之表現紀錄，建議搭配家長與師長日常觀察綜合了解。</li>
+            <li><strong>Stroop 干擾：</strong>Stroop, J. R. (1935). Studies of interference in serial verbal reactions. <em>Journal of Experimental Psychology</em>, 18(6), 643–662.</li>
+            <li><strong>Flanker 側抑制：</strong>Eriksen, B. A., &amp; Eriksen, C. W. (1974). Effects of noise letters upon the identification of a target letter. <em>Perception &amp; Psychophysics</em>, 16(1), 143–149.</li>
+            <li><strong>Simon 空間衝突：</strong>Simon, J. R., &amp; Rudell, A. P. (1967). Auditory S-R compatibility. <em>Journal of Applied Psychology</em>, 51(3), 300–304.</li>
+            <li><strong>Go / No-Go・SART：</strong>Robertson, I. H. et al. (1997). “Oops!”: Performance correlates of everyday attentional failures. <em>Neuropsychologia</em>, 35(6), 747–758.</li>
+            <li><strong>AX-CPT 脈絡維持：</strong>Rosvold, H. E. et al. (1956). A continuous performance test of brain damage. <em>Journal of Consulting Psychology</em>, 20(5), 343–350.</li>
+            <li><strong>N-Back 工作記憶更新：</strong>Kirchner, W. K. (1958). Age differences in short-term retention of rapidly changing information. <em>Journal of Experimental Psychology</em>, 55(4), 352–358.</li>
+            <li><strong>DCCS 規則切換：</strong>Zelazo, P. D. (2006). The Dimensional Change Card Sort (DCCS): a method of assessing executive function in children. <em>Nature Protocols</em>, 1(1), 297–301.</li>
+            <li><strong>Corsi 視覺空間記憶：</strong>Corsi, P. M. (1972). <em>Human memory and the medial temporal region of the brain</em> (Doctoral dissertation, McGill University).</li>
+            <li><strong>Raven 矩陣推理：</strong>Raven, J. C. (1936). <em>Progressive Matrices</em> (classic perceptual analogy series).</li>
+            <li><strong>限制說明：</strong>本站僅參考上述經典公開任務概念進行遊戲化簡化改編，並非標準化心理測驗工具；網頁裝置的螢幕尺寸、觸控延遲與環境干擾皆會影響反應時間，分數僅供親子日常練習參考。</li>
           </ul>
         </div>
       </details>

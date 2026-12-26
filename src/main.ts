@@ -598,6 +598,14 @@ function launchGame(gameId: GameId, seed: number, level: number, showTutorial: b
   syncEyeRestUi();
 
   let sessionFinished = false;
+  const onBeforeUnload = (e: BeforeUnloadEvent) => {
+    if (!sessionFinished) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  };
+  window.addEventListener('beforeunload', onBeforeUnload);
+
   toolbar.querySelector('#btn-back-home')?.addEventListener('click', async () => {
     if (!sessionFinished) {
       const leave = await showConfirmDialog({
@@ -608,6 +616,7 @@ function launchGame(gameId: GameId, seed: number, level: number, showTutorial: b
       });
       if (!leave) return;
     }
+    window.removeEventListener('beforeunload', onBeforeUnload);
     renderHome();
   });
 
@@ -627,7 +636,7 @@ function launchGame(gameId: GameId, seed: number, level: number, showTutorial: b
     showQrModal(url, `${game.title}（種子 #${seed}・Lv.${level}）`);
   });
 
-  cleanupActiveGame = game.mount(stageHost, {
+  const unmountGame = game.mount(stageHost, {
     seed,
     level,
     showTutorial,
@@ -635,6 +644,7 @@ function launchGame(gameId: GameId, seed: number, level: number, showTutorial: b
     onExit: renderHome,
     onSessionComplete: (summary) => {
       sessionFinished = true;
+      window.removeEventListener('beforeunload', onBeforeUnload);
       const record: SessionRecord = {
         ...summary,
         id: `${summary.gameId}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -652,6 +662,11 @@ function launchGame(gameId: GameId, seed: number, level: number, showTutorial: b
       renderSessionSummary(stageHost, game, record, newlyUnlocked, pbResult);
     },
   });
+
+  cleanupActiveGame = () => {
+    window.removeEventListener('beforeunload', onBeforeUnload);
+    unmountGame();
+  };
 }
 
 function getKidHeadline(asi: number, accuracy: number): { emoji: string; title: string; msg: string } {
@@ -706,6 +721,29 @@ function renderSessionSummary(
       </div>`
       : '';
 
+  const ADAPTIVE_LEVEL_GAME_IDS: ReadonlySet<GameId> = new Set([
+    'nback',
+    'conjunctionSearch',
+    'lightsOut',
+    'sokoban',
+    'stroop',
+    'symmetryGrid',
+    'blockMaze',
+    'gonogo',
+    'waitSignal',
+    'latinSquare',
+    'fireflyMemory',
+    'schulte',
+    'hanoi',
+    'flankerFish',
+  ]);
+  const levelNote =
+    game.id === 'blockMaze'
+      ? '一次順利解開可自動進階至下一階（Lv.1 → Lv.2 → Lv.3）。'
+      : ADAPTIVE_LEVEL_GAME_IDS.has(game.id)
+        ? '本款支援多階難度（依答對表現或遊戲內難度按鈕調整）。'
+        : '本款為固定階梯練習，每次將以相同難度重新出題。';
+
   host.innerHTML = `
     <div class="summary-card pop-soft">
       <div style="font-size:2.4rem;">${kid.emoji}</div>
@@ -723,6 +761,7 @@ function renderSessionSummary(
           <strong class="metric-value">Lv.${record.level}</strong>
         </div>
       </div>
+      <p class="muted" style="margin:0;font-size:0.84rem;">${levelNote}</p>
       ${extraMetricsHtml}
 
       <details class="teacher-metrics-details">
