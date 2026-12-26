@@ -123,6 +123,7 @@ export const fireflyMemoryGame: GameModule = {
       render();
 
       await new Promise((r) => window.setTimeout(r, 500));
+      if (disposed) return;
 
       for (let i = 0; i < sequence.length; i++) {
         if (disposed) return;
@@ -130,6 +131,7 @@ export const fireflyMemoryGame: GameModule = {
         audioGateway.playPentatonic(i);
         render();
         await new Promise((r) => window.setTimeout(r, 520));
+        if (disposed) return;
         litIdx = null;
         render();
         await new Promise((r) => window.setTimeout(r, 220));

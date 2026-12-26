@@ -290,8 +290,10 @@ export const blockMazeGame: GameModule = {
 
         render();
         await new Promise((res) => window.setTimeout(res, 210));
+        if (disposed) return;
       }
 
+      if (disposed) return;
       running = false;
       if (botPos[0] === maze.goal[0] && botPos[1] === maze.goal[1]) {
         if (!hasKey) {

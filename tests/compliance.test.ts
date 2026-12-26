@@ -14,6 +14,12 @@ import { buildSchulteSequence, computeSchulteAdjustedTime } from '../src/games/j
 import { computeGoNoGoBreakdown, getGoNoGoConfig } from '../src/games/junior/goNoGo';
 import { STROOP_COLORS, computeStroopStats } from '../src/games/middle/stroop';
 import { evaluateAdaptiveN } from '../src/games/senior/nback';
+import {
+  importSessionsJson,
+  sanitizeEngagement,
+  sanitizePersonalBests,
+  sanitizePrefs,
+} from '../src/storage/jsonBackup';
 
 describe('Eye-Rest 3010 State Machine', () => {
   it('triggers stretch hint at 15 min, rest lock at 30 min, and resets after break or new day', () => {
@@ -173,5 +179,78 @@ describe('Upgraded Core Cognitive Paradigms (Blueprint 2.1)', () => {
     expect(evaluateAdaptiveN(1, 0.7)).toBe(1);
     expect(evaluateAdaptiveN(2, 0.5)).toBe(1);
     expect(evaluateAdaptiveN(2, 0.65)).toBe(2);
+  });
+});
+
+describe('JSON Backup Strict Validation & Sanitization', () => {
+  it('sanitizes prefs by merging defaults, clamping levels, and whitelisting enums', () => {
+    const clean = sanitizePrefs({
+      muted: true,
+      ageTier: 'invalid' as never,
+      themeSkin: 'unknown' as never,
+      nickname: '  小小探險家1234567890  ',
+      levels: {
+        stroop: 99,
+        schulte: -5,
+        badGameId: 3,
+      },
+    });
+    expect(clean).not.toBeNull();
+    expect(clean!.muted).toBe(true);
+    expect(clean!.ageTier).toBe('junior');
+    expect(clean!.themeSkin).toBe('geometry');
+    expect(clean!.nickname.length).toBeLessThanOrEqual(16);
+    expect(clean!.levels.stroop).toBe(10);
+    expect(clean!.levels.schulte).toBe(1);
+    expect('badGameId' in clean!.levels).toBe(false);
+  });
+
+  it('sanitizes engagement and personalBests while rejecting invalid entries', () => {
+    const eng = sanitizeEngagement({
+      unlockedBadges: ['first_step', 'first_step', 123 as never, ''],
+      dailyCompleted: {
+        '20261226': ['stroop', 'fakeGame' as never],
+        badDate: ['stroop'],
+      },
+      totalSessions: -3,
+    });
+    expect(eng).toEqual({
+      unlockedBadges: ['first_step'],
+      dailyCompleted: { '20261226': ['stroop'] },
+      totalSessions: 0,
+    });
+
+    const pbs = sanitizePersonalBests({
+      ok: {
+        metricKey: 'schulte_adj_3x3_number',
+        label: '舒爾特 3×3',
+        value: 14.2,
+        unit: ' 秒',
+        better: 'lower',
+        updatedAt: 1700000000000,
+      },
+      badValue: {
+        metricKey: 'x',
+        label: 'bad',
+        value: Number.NaN,
+        unit: '%',
+        better: 'higher',
+        updatedAt: 1700000000000,
+      },
+    });
+    expect(Object.keys(pbs ?? {})).toEqual(['ok']);
+  });
+
+  it('skips malformed sessions during importSessionsJson', async () => {
+    const json = JSON.stringify({
+      schema: 'kid-logic-lab-backup-v1',
+      exportedAt: 1700000000000,
+      sessions: [
+        { id: 'bad-id', timestamp: 1, gameId: 'nonExistent', ageTier: 'junior', seed: 1, level: 1, metrics: { asi: 80, accuracy: 1, cvRt: 0.1, meanRtMs: 400 }, axisScores: {} },
+        { id: 'bad-nan', timestamp: 1, gameId: 'stroop', ageTier: 'middle', seed: 1, level: 1, metrics: { asi: null, accuracy: 1, cvRt: 0.1, meanRtMs: 400 }, axisScores: {} },
+      ],
+    });
+    const imported = await importSessionsJson(json);
+    expect(imported).toBe(0);
   });
 });

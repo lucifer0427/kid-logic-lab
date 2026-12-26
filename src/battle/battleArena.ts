@@ -32,7 +32,7 @@ export function renderBattleLobby(
         <div class="battle-names-row">
           <div class="battle-player-box p1-box">
             <label for="bp1">🔵 玩家 1</label>
-            <input id="bp1" type="text" class="nickname-input" maxlength="12" value="${(defaultP1 || '探險家 A').replace(/"/g, '&quot;')}" />
+            <input id="bp1" type="text" class="nickname-input" maxlength="12" value="${escapeHtml(defaultP1 || '探險家 A')}" />
           </div>
           <span class="vs-badge">VS</span>
           <div class="battle-player-box p2-box">

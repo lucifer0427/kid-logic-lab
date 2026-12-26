@@ -421,7 +421,7 @@ function renderHome(): void {
         </div>
         <div class="nickname-edit-group">
           <input type="text" id="input-nickname" class="nickname-input" maxlength="12"
-            placeholder="輸入喜歡的暱稱..." value="${prefs.nickname.replace(/"/g, '&quot;')}" aria-label="學童暱稱" />
+            placeholder="輸入喜歡的暱稱..." value="${escapeHtml(prefs.nickname)}" aria-label="學童暱稱" />
           <button type="button" class="btn btn-outline" id="btn-save-nickname">儲存暱稱</button>
         </div>
       </div>

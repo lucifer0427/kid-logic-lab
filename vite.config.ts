@@ -13,7 +13,7 @@ export default defineConfig({
         description: '國小學童專注力與邏輯訓練純靜態網頁遊戲（零個資、離線可用）',
         lang: 'zh-Hant',
         theme_color: '#0072B2',
-        background_color: '#F8FAFC',
+        background_color: '#F7F5F0',
         display: 'standalone',
         orientation: 'any',
         icons: [

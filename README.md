@@ -152,7 +152,7 @@ node scripts/compliance-check.mjs --dist
 - `.agents/skills/`：4 套自建專案技能（`/tw-kids-edtech-compliance`、`/kid-logic-new-game`、`/kid-logic-ux-a11y-audit`、`/kid-logic-release-gate`）
 
 ### 自動部署（GitHub Pages）
-本專案已配置 [.github/workflows/deploy.yml](file:///home/antigravity/lucifer0427/kid-logic-lab/.github/workflows/deploy.yml)，推送至 `main` 分支時將自動執行 `npm ci` → `npm run check:compliance` → `npm test` → `npm run build` → `node scripts/compliance-check.mjs --dist` 並發布至 GitHub Pages。
+本專案已配置 [.github/workflows/deploy.yml](./.github/workflows/deploy.yml)，推送至 `main` 分支時將自動執行 `npm ci` → `npm run check:compliance` → `npm test` → `npm run build` → `node scripts/compliance-check.mjs --dist` 並發布至 GitHub Pages。
 
 ---
 
