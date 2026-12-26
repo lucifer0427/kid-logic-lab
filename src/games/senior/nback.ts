@@ -102,6 +102,7 @@ export const nbackGame: GameModule = {
 
     function resetSession(): void {
       if (timerId !== null) window.clearTimeout(timerId);
+      wrapper.querySelector('.tutorial-overlay')?.remove();
       nLevel = level >= 3 ? 2 : 1;
       maxNReached = nLevel;
       nHistory.length = 0;
@@ -254,8 +255,7 @@ export const nbackGame: GameModule = {
       }
     }
 
-    matchBtn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
+    matchBtn.addEventListener('click', () => {
       handleMatchPress();
     });
 

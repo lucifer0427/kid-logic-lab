@@ -236,6 +236,7 @@ export const goNoGoGame: GameModule = {
           const nextLv = Number(btn.dataset.lv) as 1 | 2 | 3;
           if (nextLv === levelCfg.level) return;
           if (activeTimerId !== null) window.clearTimeout(activeTimerId);
+          wrapper.querySelector('.tutorial-overlay')?.remove();
           levelCfg = getGoNoGoConfig(nextLv);
           reversed = false;
           trials = [];

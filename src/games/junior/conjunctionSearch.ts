@@ -84,6 +84,7 @@ export const conjunctionSearchGame: GameModule = {
         btn.addEventListener('click', () => {
           const next = Number(btn.dataset.lv) as 1 | 2 | 3;
           if (next === level) return;
+          wrapper.querySelector('.tutorial-overlay')?.remove();
           level = next;
           clearTimers();
           round = 0;
@@ -130,10 +131,15 @@ export const conjunctionSearchGame: GameModule = {
       const altCIdx = (cIdx + 1) % 3;
       const altSIdx = (sIdx + 1) % 3;
 
-      const targetToken = {
-        ...OKABE_ITO_PALETTE[cIdx],
-        shape: OKABE_ITO_PALETTE[sIdx].shape,
-      };
+      const colorNames = ['橘色', '天藍', '藍綠'] as const;
+      const shapeNames = ['圓形', '方形', '三角'] as const;
+      const makeToken = (ci: number, si: number) => ({
+        ...OKABE_ITO_PALETTE[ci],
+        shape: OKABE_ITO_PALETTE[si].shape,
+        nameZh: `${colorNames[ci]}${shapeNames[si]}`,
+      });
+
+      const targetToken = makeToken(cIdx, sIdx);
 
       const targetPositions = new Set<number>();
       while (targetPositions.size < targetCount) {
@@ -141,11 +147,11 @@ export const conjunctionSearchGame: GameModule = {
       }
       const foundTargets = new Set<number>();
 
-      // Level 1: Single-feature pop-out (unique color, identical shape)
-      const distSingle = { ...OKABE_ITO_PALETTE[altCIdx], shape: OKABE_ITO_PALETTE[sIdx].shape };
+      // Level 1: Single-feature pop-out with dual color + shape cue for colorblind accessibility
+      const distSingle = makeToken(altCIdx, altSIdx);
       // Level 2 & 3: Conjunction distractors share EITHER color OR shape, never both
-      const distA = { ...OKABE_ITO_PALETTE[cIdx], shape: OKABE_ITO_PALETTE[altSIdx].shape };
-      const distB = { ...OKABE_ITO_PALETTE[altCIdx], shape: OKABE_ITO_PALETTE[sIdx].shape };
+      const distA = makeToken(cIdx, altSIdx);
+      const distB = makeToken(altCIdx, sIdx);
 
       const items = Array.from({ length: total }, (_, i) => {
         if (targetPositions.has(i)) return { tok: targetToken, isTarget: true };
@@ -182,7 +188,7 @@ export const conjunctionSearchGame: GameModule = {
 
       const remainBadge = header.querySelector('#search-remain') as HTMLElement;
 
-      // Gentle non-flashing dashed halo hint after 8s of inactivity to prevent frustration
+      // Gentle static dashed halo hint after 8s of inactivity to prevent frustration
       hintTimerId = window.setTimeout(() => {
         if (disposed) return;
         for (const pos of targetPositions) {
@@ -197,8 +203,7 @@ export const conjunctionSearchGame: GameModule = {
 
       let roundResolved = false;
       boardHost.querySelectorAll<HTMLButtonElement>('.conjunction-cell').forEach((btn) => {
-        btn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
+        btn.addEventListener('click', () => {
           if (roundResolved || disposed) return;
           audioGateway.unlock();
           const idx = Number(btn.dataset.idx);
@@ -226,7 +231,7 @@ export const conjunctionSearchGame: GameModule = {
             trials.push({ isTarget: true, correct: false, rtMs, errorType: 'commission' });
             statusLine.textContent =
               level === 1
-                ? '找找看顏色與大家不同的那一個喔！'
+                ? '找找看形狀和顏色與大家不同的那一個喔！'
                 : '這個只對了一半喔，要顏色和形狀都一樣才算！';
           }
         });

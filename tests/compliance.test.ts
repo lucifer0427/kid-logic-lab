@@ -12,7 +12,7 @@ import { evaluatePersonalBest } from '../src/storage/personalBest';
 import { clearAllLocalData } from '../src/storage/clearAll';
 import { buildSchulteSequence, computeSchulteAdjustedTime } from '../src/games/junior/schulte';
 import { computeGoNoGoBreakdown, getGoNoGoConfig } from '../src/games/junior/goNoGo';
-import { computeStroopStats } from '../src/games/middle/stroop';
+import { STROOP_COLORS, computeStroopStats } from '../src/games/middle/stroop';
 import { evaluateAdaptiveN } from '../src/games/senior/nback';
 
 describe('Eye-Rest 3010 State Machine', () => {
@@ -157,6 +157,15 @@ describe('Upgraded Core Cognitive Paradigms (Blueprint 2.1)', () => {
     expect(stats.congruentMeanRtMs).toBe(550);
     expect(stats.incongruentMeanRtMs).toBe(800);
     expect(stats.interferenceDiffMs).toBe(250);
+
+    // Lv.1 reverse-matching case: 0 congruent trials
+    const lv1Stats = computeStroopStats([{ congruent: false, correct: true, rtMs: 700 }]);
+    expect(lv1Stats.congruentCount).toBe(0);
+    expect(lv1Stats.interferenceDiffMs).toBe(0);
+
+    // Colorblind dual-coding invariant: all 5 colors have distinct hex and distinct symbols
+    expect(new Set(STROOP_COLORS.map((c) => c.hex)).size).toBe(5);
+    expect(new Set(STROOP_COLORS.map((c) => c.symbol)).size).toBe(5);
   });
 
   it('adapts N-back gently between 1-back and 2-back without dropping below 1', () => {

@@ -177,6 +177,7 @@ export const stroopGame: GameModule = {
 
     function restartSession(): void {
       if (timerId !== null) window.clearTimeout(timerId);
+      wrapper.querySelector('.tutorial-overlay')?.remove();
       currentIdx = 0;
       rule = 'ink';
       trials = [];
@@ -192,7 +193,8 @@ export const stroopGame: GameModule = {
       const metrics = computeSessionMetrics(trials);
       const stats = computeStroopStats(metaTrials);
       const incongPct = Math.round(stats.incongruentAcc * 100);
-      const congPct = Math.round(stats.congruentAcc * 100);
+      const congText =
+        stats.congruentCount > 0 ? `${Math.round(stats.congruentAcc * 100)}%` : '—';
       const diffText =
         stats.interferenceDiffMs !== 0 ? `${stats.interferenceDiffMs > 0 ? '+' : ''}${stats.interferenceDiffMs} ms` : '—';
 
@@ -207,7 +209,7 @@ export const stroopGame: GameModule = {
           impulseInhibition: Math.round(metrics.accuracy * 100),
         },
         extraMetrics: [
-          { label: '一致題正確率', value: `${congPct}%` },
+          { label: '一致題正確率', value: congText },
           { label: '不一致題正確率', value: `${incongPct}%` },
           { label: '干擾反應時間差', value: diffText },
         ],
@@ -351,8 +353,7 @@ export const stroopGame: GameModule = {
       }
 
       choicesHost.querySelectorAll<HTMLButtonElement>('.stroop-choice-btn').forEach((btn) => {
-        btn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
+        btn.addEventListener('click', () => {
           handleAnswer(Number(btn.dataset.choice));
         });
       });

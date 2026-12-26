@@ -172,7 +172,7 @@ if (shouldRun(3)) {
   const forbiddenHosts =
     /fonts\.googleapis\.com|fonts\.gstatic\.com|google-analytics\.com|googletagmanager\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|connect\.facebook\.net|doubleclick\.net|googlesyndication\.com/i;
   const externalResourceTag =
-    /(?:<script[^>]+src=["']https?:\/\/|<link[^>]+href=["']https?:\/\/|@import\s+(?:url\()?["']?https?:\/\/|fetch\(["']https?:\/\/)/i;
+    /(?:<script[^>]+src=["']https?:\/\/|<link[^>]+href=["']https?:\/\/|<img[^>]+src=["']https?:\/\/|@import\s+(?:url\()?["']?https?:\/\/|fetch\(["']https?:\/\/|new\s+WebSocket\(|new\s+XMLHttpRequest\()/i;
 
   for (const file of SCAN_TARGETS) {
     const relPath = rel(file);

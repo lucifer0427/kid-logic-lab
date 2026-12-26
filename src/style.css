@@ -1766,8 +1766,8 @@ body {
 /* ==== Compliance, Native Dialogs, Eye-Rest 3010 & Footer ==== */
 
 .btn-sm {
-  min-height: 40px;
-  min-width: 40px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 6px 12px;
   font-size: 0.85rem;
 }
@@ -2000,7 +2000,7 @@ dialog.app-dialog::backdrop {
 }
 
 .quick-lv-btn {
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 12px;
   font-size: 0.85rem;
 }

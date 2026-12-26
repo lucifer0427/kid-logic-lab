@@ -158,6 +158,7 @@ export const schulteGame: GameModule = {
         btn.addEventListener('click', () => {
           const next = Number(btn.dataset.lv) as 1 | 2 | 3;
           if (next === level) return;
+          wrapper.querySelector('.tutorial-overlay')?.remove();
           level = next;
           buildBoard();
           renderLevelAndModeBars();
@@ -185,6 +186,7 @@ export const schulteGame: GameModule = {
         btn.addEventListener('click', () => {
           const nextMode = btn.dataset.mode as SchulteMode;
           if (nextMode === mode) return;
+          wrapper.querySelector('.tutorial-overlay')?.remove();
           mode = nextMode;
           buildBoard();
           renderLevelAndModeBars();
@@ -242,8 +244,7 @@ export const schulteGame: GameModule = {
       `;
 
       gridHost.querySelectorAll<HTMLButtonElement>('.schulte-cell').forEach((btn) => {
-        btn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
+        btn.addEventListener('click', () => {
           audioGateway.unlock();
           const order = Number(btn.dataset.order);
           const curTarget = sequence[nextIdx];

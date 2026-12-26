@@ -68,7 +68,17 @@ export function showEyeRestOverlay(
     dialog.close();
   });
 
+  let targetEndMs = Date.now() + Math.max(0, initialRemainingMs);
+  const tickTimerId = window.setInterval(() => {
+    const rem = Math.max(0, targetEndMs - Date.now());
+    remEl.textContent = formatRemaining(rem);
+    if (rem <= 0) {
+      window.clearInterval(tickTimerId);
+    }
+  }, 1000);
+
   dialog.addEventListener('close', () => {
+    window.clearInterval(tickTimerId);
     dialog.returnValue = '';
     dialog.remove();
   });
@@ -78,9 +88,11 @@ export function showEyeRestOverlay(
 
   return {
     updateRemaining(remainingMs: number) {
+      targetEndMs = Date.now() + Math.max(0, remainingMs);
       remEl.textContent = formatRemaining(remainingMs);
     },
     close() {
+      window.clearInterval(tickTimerId);
       if (dialog.open) dialog.close();
     },
   };

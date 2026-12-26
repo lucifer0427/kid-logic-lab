@@ -1,3 +1,5 @@
+import { escapeHtml } from '../escapeHtml';
+
 export interface ConfirmDialogOptions {
   title: string;
   message: string;
@@ -19,14 +21,14 @@ export function showConfirmDialog(options: ConfirmDialogOptions): Promise<boolea
 
     dialog.innerHTML = `
       <form method="dialog" class="dialog-body">
-        <h1 id="${titleId}" class="dialog-title">${options.title}</h1>
-        <p class="dialog-text">${options.message}</p>
+        <h1 id="${titleId}" class="dialog-title">${escapeHtml(options.title)}</h1>
+        <p class="dialog-text">${escapeHtml(options.message)}</p>
         <div class="dialog-actions">
           <button type="submit" value="cancel" class="btn btn-outline" autofocus>
-            ${options.cancelLabel ?? '取消'}
+            ${escapeHtml(options.cancelLabel ?? '取消')}
           </button>
           <button type="submit" value="confirm" class="btn ${options.destructive ? 'btn-danger' : 'btn-primary'}">
-            ${options.confirmLabel}
+            ${escapeHtml(options.confirmLabel)}
           </button>
         </div>
       </form>
